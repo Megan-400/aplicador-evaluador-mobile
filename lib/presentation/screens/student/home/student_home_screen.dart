@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../domain/entities/student_exam_summary.dart';
 
 /// Pantalla inicial del portal móvil del alumno.
 class StudentHomeScreen extends StatelessWidget {
@@ -11,10 +12,12 @@ class StudentHomeScreen extends StatelessWidget {
     required this.onOpenGrades,
     required this.onOpenGroups,
     required this.onOpenProfile,
+    required this.onOpenExam,
     required this.studentName,
     required this.pendingExamCount,
     required this.completedExamCount,
     required this.registeredGroupCount,
+    required this.upcomingExams,
     super.key,
   });
 
@@ -27,6 +30,9 @@ class StudentHomeScreen extends StatelessWidget {
   final int pendingExamCount;
   final int completedExamCount;
   final int registeredGroupCount;
+
+  final List<StudentExamSummary> upcomingExams;
+  final ValueChanged<StudentExamSummary> onOpenExam;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +70,10 @@ class StudentHomeScreen extends StatelessWidget {
             onActionPressed: onOpenExams,
           ),
           const SizedBox(height: AppSpacing.sm),
-          const _EmptyUpcomingExams(),
+          if (upcomingExams.isEmpty)
+            const _EmptyUpcomingExams()
+          else
+            _UpcomingExamList(exams: upcomingExams, onOpenExam: onOpenExam),
         ],
       ),
     );
@@ -421,6 +430,230 @@ class _StudentStatisticCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _UpcomingExamList extends StatelessWidget {
+  const _UpcomingExamList({required this.exams, required this.onOpenExam});
+
+  final List<StudentExamSummary> exams;
+
+  final ValueChanged<StudentExamSummary> onOpenExam;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var index = 0; index < exams.length; index++) ...[
+          _UpcomingExamCard(
+            exam: exams[index],
+            onPressed: () {
+              onOpenExam(exams[index]);
+            },
+          ),
+          if (index < exams.length - 1) const SizedBox(height: AppSpacing.sm),
+        ],
+      ],
+    );
+  }
+}
+
+class _UpcomingExamCard extends StatelessWidget {
+  const _UpcomingExamCard({required this.exam, required this.onPressed});
+
+  final StudentExamSummary exam;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Card(
+      key: Key('home-upcoming-exam-${exam.id}'),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.tertiary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                    ),
+                    child: Icon(
+                      Icons.schedule_outlined,
+                      color: colors.tertiary,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(exam.title, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(exam.subject, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  _UpcomingBadge(color: colors.tertiary),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _ExamOpeningDate(availableAt: exam.availableAt),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  _UpcomingMetadata(
+                    icon: Icons.timer_outlined,
+                    text: '${exam.durationMinutes} min',
+                  ),
+                  _UpcomingMetadata(
+                    icon: Icons.help_outline,
+                    text:
+                        '${exam.questionCount} '
+                        '${exam.questionCount == 1 ? 'pregunta' : 'preguntas'}',
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'Ver información',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UpcomingBadge extends StatelessWidget {
+  const _UpcomingBadge({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppRadii.circular),
+      ),
+      child: Text(
+        'Próximamente',
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _ExamOpeningDate extends StatelessWidget {
+  const _ExamOpeningDate({required this.availableAt});
+
+  final DateTime? availableAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = availableAt?.toLocal();
+
+    final text = date == null
+        ? 'Fecha de apertura no disponible'
+        : 'Abre: ${_formatDate(date)}';
+
+    return Row(
+      children: [
+        Icon(
+          Icons.event_outlined,
+          size: AppDimensions.iconSmall,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            text,
+            key: ValueKey<String>('opening-date-$text'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic',
+    ];
+
+    final day = date.day.toString();
+    final month = months[date.month - 1];
+    final year = date.year.toString();
+
+    final hour = date.hour.toString().padLeft(2, '0');
+
+    final minute = date.minute.toString().padLeft(2, '0');
+
+    return '$day $month $year · '
+        '$hour:$minute';
+  }
+}
+
+class _UpcomingMetadata extends StatelessWidget {
+  const _UpcomingMetadata({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: AppDimensions.iconSmall,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+        const SizedBox(width: AppSpacing.xxs),
+        Text(text, style: Theme.of(context).textTheme.bodySmall),
+      ],
     );
   }
 }
