@@ -14,6 +14,7 @@ import '../screens/student/attempt/student_exam_attempt_screen.dart';
 import '../state/questions/exam_questions_controller.dart';
 import '../state/answers/save_answers_controller.dart';
 import '../state/finish/finish_exam_attempt_controller.dart';
+import '../selectors/student_exam_selectors.dart';
 
 /// Contenedor principal de navegación del portal móvil del alumno.
 /// `IndexedStack` conserva el estado básico de cada pantalla cuando el alumno
@@ -124,12 +125,19 @@ class _StudentAppShellState extends State<StudentAppShell> {
 
     final registeredGroupCount = widget.dashboard.groups.length;
 
+    final upcomingExams = StudentExamSelectors.upcoming(
+      widget.dashboard.exams,
+      limit: 3,
+    );
+
     final destinations = [
       StudentHomeScreen(
         studentName: widget.dashboard.student.name,
         pendingExamCount: pendingExamCount,
         completedExamCount: completedExamCount,
         registeredGroupCount: registeredGroupCount,
+        upcomingExams: upcomingExams,
+        onOpenExam: _openExamDetail,
         onOpenExams: () {
           _selectDestination(1);
         },

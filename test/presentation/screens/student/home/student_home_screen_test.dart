@@ -1,5 +1,6 @@
 import 'package:aplicador_evaluador_mobile/core/theme/app_theme.dart';
 import 'package:aplicador_evaluador_mobile/presentation/screens/student/home/student_home_screen.dart';
+import 'package:aplicador_evaluador_mobile/domain/entities/student_exam_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +10,8 @@ void main() {
     VoidCallback? onOpenExams,
     VoidCallback? onOpenGrades,
     VoidCallback? onOpenGroups,
+    ValueChanged<StudentExamSummary>? onOpenExam,
+    List<StudentExamSummary> upcomingExams = const <StudentExamSummary>[],
     ThemeMode themeMode = ThemeMode.light,
   }) async {
     await tester.pumpWidget(
@@ -21,6 +24,8 @@ void main() {
           pendingExamCount: 2,
           completedExamCount: 1,
           registeredGroupCount: 3,
+          upcomingExams: upcomingExams,
+          onOpenExam: onOpenExam ?? (_) {},
           onOpenExams: onOpenExams ?? () {},
           onOpenGrades: onOpenGrades ?? () {},
           onOpenGroups: onOpenGroups ?? () {},
@@ -135,6 +140,8 @@ void main() {
             pendingExamCount: 2,
             completedExamCount: 1,
             registeredGroupCount: 3,
+            upcomingExams: const <StudentExamSummary>[],
+            onOpenExam: (_) {},
             onOpenExams: () {},
             onOpenGrades: () {},
             onOpenGroups: () {},
@@ -212,5 +219,95 @@ void main() {
     await tester.pump();
 
     expect(wasCalled, isTrue);
+  });
+
+  testWidgets('muestra los próximos exámenes', (tester) async {
+    final exams = [
+      StudentExamSummary(
+        id: '10',
+        title: 'Evaluación parcial',
+        subject: 'Matemáticas',
+        status: StudentExamStatus.upcoming,
+        durationMinutes: 45,
+        questionCount: 20,
+        availableAt: DateTime(2026, 12, 3, 9),
+      ),
+    ];
+
+    await buildHome(tester, upcomingExams: exams);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-upcoming-exam-10')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Evaluación parcial'), findsOneWidget);
+
+    expect(find.text('Matemáticas'), findsOneWidget);
+
+    expect(find.text('Próximamente'), findsOneWidget);
+
+    expect(find.text('45 min'), findsOneWidget);
+
+    expect(find.text('20 preguntas'), findsOneWidget);
+
+    expect(find.textContaining('3 dic 2026'), findsOneWidget);
+  });
+
+  testWidgets('abre el detalle de un próximo examen', (tester) async {
+    StudentExamSummary? openedExam;
+
+    final exam = StudentExamSummary(
+      id: '10',
+      title: 'Evaluación parcial',
+      subject: 'Matemáticas',
+      status: StudentExamStatus.upcoming,
+      durationMinutes: 45,
+      questionCount: 20,
+      availableAt: DateTime(2026, 12, 3, 9),
+    );
+
+    await buildHome(
+      tester,
+      upcomingExams: [exam],
+      onOpenExam: (value) {
+        openedExam = value;
+      },
+    );
+
+    final card = find.byKey(const Key('home-upcoming-exam-10'));
+
+    final scrollable = find.byType(Scrollable).first;
+
+    await tester.scrollUntilVisible(card, 400, scrollable: scrollable);
+
+    await tester.pumpAndSettle();
+
+    await tester.drag(scrollable, const Offset(0, -180));
+
+    await tester.pumpAndSettle();
+
+    expect(card, findsOneWidget);
+    expect(tester.getCenter(card).dy, lessThan(600));
+
+    await tester.tap(card);
+    await tester.pump();
+
+    expect(openedExam, same(exam));
+  });
+
+  testWidgets('muestra el estado vacío sin próximos exámenes', (tester) async {
+    await buildHome(tester, upcomingExams: const []);
+
+    await tester.scrollUntilVisible(
+      find.text('No hay próximos exámenes'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('No hay próximos exámenes'), findsOneWidget);
   });
 }
