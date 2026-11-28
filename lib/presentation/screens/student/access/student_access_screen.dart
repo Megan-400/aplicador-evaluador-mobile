@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../state/enrollment/student_enrollment_controller.dart';
 import '../../../state/student_dashboard_controller.dart';
 import '../enrollment/student_enrollment_screen.dart';
+import 'qr/student_group_qr_scanner_screen.dart';
 import 'student_access_code.dart';
 
 /// Pantalla de identificación inicial del alumno.
@@ -371,6 +372,21 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.lg),
+          const _AccessSeparator(label: 'o'),
+          const SizedBox(height: AppSpacing.lg),
+          OutlinedButton.icon(
+            key: const Key('open-group-qr-scanner-button'),
+            onPressed: isLoading ? null : _openQrScanner,
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Escanear código QR'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Otra forma de llegar al mismo lugar.',
+            style: theme.textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -617,6 +633,37 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _openQrScanner() async {
+    FocusScope.of(context).unfocus();
+
+    final scannedFolio = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (context) {
+          return const StudentGroupQrScannerScreen();
+        },
+      ),
+    );
+
+    if (!mounted || scannedFolio == null || scannedFolio.isEmpty) {
+      return;
+    }
+
+    _folioController.value = TextEditingValue(
+      text: scannedFolio,
+      selection: TextSelection.collapsed(offset: scannedFolio.length),
+    );
+
+    final validationError = StudentAccessCode.validateFolio(scannedFolio);
+
+    setState(() {
+      _isFolioValid = validationError == null;
+    });
+
+    if (validationError == null) {
+      _continueToAccess();
+    }
   }
 }
 
@@ -1000,6 +1047,28 @@ class _AccessBrandLogo extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+class _AccessSeparator extends StatelessWidget {
+  const _AccessSeparator({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Row(
+      children: [
+        Expanded(child: Divider(color: colors.outlineVariant)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ),
+        Expanded(child: Divider(color: colors.outlineVariant)),
+      ],
     );
   }
 }
