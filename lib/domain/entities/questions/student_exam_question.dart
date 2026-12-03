@@ -1,3 +1,4 @@
+import 'student_matching_columns.dart';
 import 'student_matching_pair.dart';
 import 'student_question_option.dart';
 import 'student_question_type.dart';
