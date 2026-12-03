@@ -10,11 +10,22 @@ import '../../../../domain/entities/answers/student_saved_answer.dart';
 import '../../../models/answers/student_saved_answer_model.dart';
 
 /// Registra una respuesta perteneciente a un intento activo.
+///
+/// De forma predeterminada utiliza el contrato v1.
+///
+/// Cuando [useTimedContract] es verdadero, utiliza el contrato v2,
+/// que valida que la pregunta haya sido abierta y que su plazo
+/// todavía se encuentre vigente.
 class StudentAnswerRemoteDataSource {
-  StudentAnswerRemoteDataSource({http.Client? client})
-    : _client = client ?? http.Client();
+  StudentAnswerRemoteDataSource({
+    http.Client? client,
+    this.useTimedContract = false,
+  }) : _client = client ?? http.Client();
 
   final http.Client _client;
+
+  /// Indica si las respuestas deben guardarse mediante API v2.
+  final bool useTimedContract;
 
   Future<StudentSavedAnswer> save({
     required String sessionToken,
@@ -22,9 +33,13 @@ class StudentAnswerRemoteDataSource {
     required String answer,
   }) async {
     try {
+      final baseUrl = useTimedContract
+          ? ApiConfig.baseUrlV2
+          : ApiConfig.baseUrl;
+
       final response = await _client
           .post(
-            Uri.parse('${ApiConfig.baseUrl}/student/attempts/answers'),
+            Uri.parse('$baseUrl/student/attempts/answers'),
             headers: const {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
@@ -49,22 +64,31 @@ class StudentAnswerRemoteDataSource {
     } on TimeoutException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message: 'El servicio tardó demasiado en guardar la respuesta.',
+        message:
+            'El servicio tardó demasiado en '
+            'guardar la respuesta.',
       );
     } on SocketException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message: 'No fue posible guardar la respuesta. Revisa tu conexión.',
+        message:
+            'No fue posible guardar la respuesta. '
+            'Revisa tu conexión.',
       );
-    } on FormatException {
-      throw const ApiException(
+    } on FormatException catch (error) {
+      throw ApiException(
         type: ApiFailureType.invalidResponse,
-        message: 'La confirmación de guardado no tiene un formato válido.',
+        message: error.message.isEmpty
+            ? 'La confirmación de guardado no '
+                  'tiene un formato válido.'
+            : error.message,
       );
     } on http.ClientException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message: 'No fue posible comunicarse con el servicio.',
+        message:
+            'No fue posible comunicarse con '
+            'el servicio.',
       );
     }
   }
@@ -81,33 +105,98 @@ class StudentAnswerRemoteDataSource {
 
   ApiException _exceptionFor(int statusCode, Map<String, dynamic> body) {
     final code = body['code']?.toString();
-    final message = body['message']?.toString();
+    final serverMessage = body['message']?.toString();
 
     return switch ((statusCode, code)) {
+      // La pregunta aún no fue abierta mediante open-question.
+      (409, 'QUESTION_NOT_OPEN') => ApiException(
+        type: ApiFailureType.requestFailed,
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'Abre la pregunta antes de '
+                'responder.',
+      ),
+
+      // El plazo autoritativo de la pregunta ya terminó.
+      (409, 'QUESTION_EXPIRED') => ApiException(
+        type: ApiFailureType.requestFailed,
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'El tiempo de la pregunta '
+                'terminó.',
+      ),
+
+      // El intento completo ya fue cerrado.
+      (409, 'ATTEMPT_CLOSED') => ApiException(
+        type: ApiFailureType.examUnavailable,
+        statusCode: statusCode,
+        message: serverMessage ?? 'El intento ya fue cerrado.',
+      ),
+
+      // El cliente intentó utilizar v1 en un intento temporizado.
+      (409, 'UPGRADE_REQUIRED') => ApiException(
+        type: ApiFailureType.requestFailed,
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'Este intento requiere el '
+                'contrato temporizado.',
+      ),
+
       (403, 'EXAM_UNAVAILABLE') => ApiException(
         type: ApiFailureType.examUnavailable,
-        statusCode: 403,
-        message: message ?? 'La sesión del examen ya no está disponible.',
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'La sesión del examen ya no '
+                'está disponible.',
       ),
+
       (422, 'REQUEST_FAILED') => ApiException(
         type: ApiFailureType.requestFailed,
-        statusCode: 422,
-        message: message ?? 'No fue posible guardar la respuesta.',
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'No fue posible guardar la '
+                'respuesta.',
       ),
-      (422, _) => const ApiException(
+
+      (422, _) => ApiException(
         type: ApiFailureType.validation,
-        statusCode: 422,
-        message: 'La respuesta no tiene un formato válido.',
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'La respuesta no tiene un '
+                'formato válido.',
       ),
-      (429, _) => const ApiException(
+
+      (429, _) => ApiException(
         type: ApiFailureType.rateLimited,
-        statusCode: 429,
-        message: 'Espera un momento antes de volver a intentarlo.',
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'Espera un momento antes de '
+                'volver a intentarlo.',
       ),
+
+      (503, 'MIGRATION_REQUIRED') => ApiException(
+        type: ApiFailureType.migrationRequired,
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'El guardado temporizado todavía '
+                'no está habilitado.',
+      ),
+
       _ => ApiException(
         type: ApiFailureType.serviceUnavailable,
         statusCode: statusCode,
-        message: message ?? 'El servicio de respuestas no está disponible.',
+        message:
+            serverMessage ??
+            'El servicio de respuestas no '
+                'está disponible.',
       ),
     };
   }

@@ -80,7 +80,6 @@ class AnswerSaveState {
 }
 
 /// Administra el guardado remoto de respuestas por pregunta.
-///
 /// No conserva ni imprime `token_sesion`. El token se recibe únicamente
 /// cuando se solicita guardar una respuesta.
 class SaveAnswersController extends ChangeNotifier {
@@ -133,7 +132,6 @@ class SaveAnswersController extends ChangeNotifier {
   }
 
   /// Inicializa las respuestas recuperadas al reanudar.
-  ///
   /// Se consideran sincronizadas porque proceden del backend.
   void hydrate(Map<int, String> savedAnswers) {
     _states
@@ -144,6 +142,26 @@ class SaveAnswersController extends ChangeNotifier {
               MapEntry(entry.key, AnswerSaveState.initial(answer: entry.value)),
         ),
       );
+
+    notifyListeners();
+  }
+
+  /// Inicializa una sola respuesta recuperada al abrir una pregunta.
+  /// No limpia las respuestas de preguntas abiertas anteriormente.
+  void hydrateQuestion({required int questionId, String? savedAnswer}) {
+    if (questionId <= 0) {
+      return;
+    }
+
+    final answer = savedAnswer ?? '';
+
+    final current = _states[questionId];
+
+    if (current != null && (current.hasChanges || current.isSaving)) {
+      return;
+    }
+
+    _states[questionId] = AnswerSaveState.initial(answer: answer);
 
     notifyListeners();
   }
@@ -174,7 +192,6 @@ class SaveAnswersController extends ChangeNotifier {
   }
 
   /// Guarda una pregunta si contiene cambios válidos.
-  ///
   /// Devuelve `true` cuando la pregunta no necesita guardarse o cuando
   /// el backend confirma correctamente el guardado.
   Future<bool> save({

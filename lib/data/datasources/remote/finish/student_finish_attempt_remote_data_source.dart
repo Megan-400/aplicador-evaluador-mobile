@@ -10,17 +10,29 @@ import '../../../../domain/entities/finish/student_finished_attempt.dart';
 import '../../../models/finish/student_finished_attempt_model.dart';
 
 /// Finaliza un intento mediante la API del alumno.
+/// - De forma predeterminada utiliza el contrato v1.
+/// - Cuando [useTimedContract] es verdadero, utiliza el contrato v2
+///   correspondiente a los intentos con control autoritativo por pregunta.
 class StudentFinishAttemptRemoteDataSource {
-  StudentFinishAttemptRemoteDataSource({http.Client? client})
-    : _client = client ?? http.Client();
+  StudentFinishAttemptRemoteDataSource({
+    http.Client? client,
+    this.useTimedContract = false,
+  }) : _client = client ?? http.Client();
 
   final http.Client _client;
 
+  /// Indica si la entrega debe realizarse mediante API v2.
+  final bool useTimedContract;
+
   Future<StudentFinishedAttempt> finish({required String sessionToken}) async {
     try {
+      final baseUrl = useTimedContract
+          ? ApiConfig.baseUrlV2
+          : ApiConfig.baseUrl;
+
       final response = await _client
           .post(
-            Uri.parse('${ApiConfig.baseUrl}/student/attempts/finish'),
+            Uri.parse('$baseUrl/student/attempts/finish'),
             headers: const {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
@@ -41,22 +53,31 @@ class StudentFinishAttemptRemoteDataSource {
     } on TimeoutException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message: 'El servicio tardó demasiado en confirmar la entrega.',
+        message:
+            'El servicio tardó demasiado en '
+            'confirmar la entrega.',
       );
     } on SocketException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message: 'No fue posible entregar el examen. Revisa tu conexión.',
+        message:
+            'No fue posible entregar el examen. '
+            'Revisa tu conexión.',
       );
-    } on FormatException {
-      throw const ApiException(
+    } on FormatException catch (error) {
+      throw ApiException(
         type: ApiFailureType.invalidResponse,
-        message: 'La confirmación de entrega no tiene un formato válido.',
+        message: error.message.isEmpty
+            ? 'La confirmación de entrega no '
+                  'tiene un formato válido.'
+            : error.message,
       );
     } on http.ClientException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message: 'No fue posible comunicarse con el servicio.',
+        message:
+            'No fue posible comunicarse con '
+            'el servicio.',
       );
     }
   }
@@ -73,33 +94,106 @@ class StudentFinishAttemptRemoteDataSource {
 
   ApiException _exceptionFor(int statusCode, Map<String, dynamic> body) {
     final code = body['code']?.toString();
-    final message = body['message']?.toString();
+
+    final serverMessage = body['message']?.toString();
 
     return switch ((statusCode, code)) {
+      /// El intento ya fue cerrado.
+      /// Aunque finish/v2 es idempotente, se conserva este mapeo para
+      /// respuestas de conflicto procedentes de despliegues anteriores
+      /// o de condiciones adicionales del backend.
+
+      (409, 'ATTEMPT_CLOSED') => ApiException(
+        type: ApiFailureType.examUnavailable,
+        statusCode: statusCode,
+        message: serverMessage ?? 'El intento ya fue cerrado.',
+      ),
+
+      /// El cliente intentó completar mediante un contrato incompatible
+      /// con el intento temporizado.
+      (409, 'UPGRADE_REQUIRED') => ApiException(
+        type: ApiFailureType.requestFailed,
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'Este intento requiere el '
+                'contrato temporizado.',
+      ),
+
+      /// El plazo global del intento terminó.
+      /// El backend puede cerrar el intento automáticamente. Si devuelve
+      /// el intento finalizado con HTTP 200, se procesa como éxito. Este
+      /// caso cubre únicamente una respuesta explícita de conflicto.
+      (409, 'TIME_EXPIRED') => ApiException(
+        type: ApiFailureType.examUnavailable,
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'El tiempo global del examen '
+                'terminó.',
+      ),
+
       (403, 'EXAM_UNAVAILABLE') => ApiException(
         type: ApiFailureType.examUnavailable,
-        statusCode: 403,
-        message: message ?? 'El intento ya no está disponible.',
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'El intento ya no está '
+                'disponible.',
       ),
+
+      (404, 'EXAM_UNAVAILABLE') => ApiException(
+        type: ApiFailureType.examUnavailable,
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'No se encontró un intento '
+                'disponible.',
+      ),
+
       (422, 'REQUEST_FAILED') => ApiException(
         type: ApiFailureType.requestFailed,
-        statusCode: 422,
-        message: message ?? 'No fue posible entregar el examen.',
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'No fue posible entregar '
+                'el examen.',
       ),
-      (422, _) => const ApiException(
+
+      (422, _) => ApiException(
         type: ApiFailureType.validation,
-        statusCode: 422,
-        message: 'La sesión del intento no es válida.',
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'La sesión del intento no '
+                'es válida.',
       ),
-      (429, _) => const ApiException(
+
+      (429, _) => ApiException(
         type: ApiFailureType.rateLimited,
-        statusCode: 429,
-        message: 'Espera un momento antes de volver a intentarlo.',
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'Espera un momento antes de '
+                'volver a intentarlo.',
       ),
+
+      (503, 'MIGRATION_REQUIRED') => ApiException(
+        type: ApiFailureType.migrationRequired,
+        statusCode: statusCode,
+        message:
+            serverMessage ??
+            'La entrega temporizada todavía '
+                'no está habilitada.',
+      ),
+
       _ => ApiException(
         type: ApiFailureType.serviceUnavailable,
         statusCode: statusCode,
-        message: message ?? 'El servicio de entrega no está disponible.',
+        message:
+            serverMessage ??
+            'El servicio de entrega no está '
+                'disponible.',
       ),
     };
   }
