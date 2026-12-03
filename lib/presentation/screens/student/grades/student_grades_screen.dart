@@ -13,7 +13,9 @@ class StudentGradesScreen extends StatefulWidget {
   final List<StudentGradeSummary> grades;
 
   @override
-  State<StudentGradesScreen> createState() => _StudentGradesScreenState();
+  State<StudentGradesScreen> createState() {
+    return _StudentGradesScreenState();
+  }
 }
 
 class _StudentGradesScreenState extends State<StudentGradesScreen> {
@@ -38,20 +40,22 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
   List<StudentGradeSummary> get _filteredGrades {
     final query = _searchController.text.trim().toLowerCase();
 
-    return widget.grades.where((grade) {
-      final matchesQuery =
-          query.isEmpty ||
-          grade.examTitle.toLowerCase().contains(query) ||
-          grade.subject.toLowerCase().contains(query);
+    return widget.grades
+        .where((grade) {
+          final matchesQuery =
+              query.isEmpty ||
+              grade.examTitle.toLowerCase().contains(query) ||
+              grade.subject.toLowerCase().contains(query);
 
-      final matchesSubject =
-          _selectedSubject == null || grade.subject == _selectedSubject;
+          final matchesSubject =
+              _selectedSubject == null || grade.subject == _selectedSubject;
 
-      final matchesResult =
-          _selectedResult == null || grade.result == _selectedResult;
+          final matchesResult =
+              _selectedResult == null || grade.result == _selectedResult;
 
-      return matchesQuery && matchesSubject && matchesResult;
-    }).toList();
+          return matchesQuery && matchesSubject && matchesResult;
+        })
+        .toList(growable: false);
   }
 
   bool get _hasActiveFilters {
@@ -80,7 +84,8 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
           Text('Calificaciones', style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Consulta los resultados publicados de tus evaluaciones.',
+            'Consulta los resultados publicados '
+            'de tus evaluaciones.',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -154,6 +159,7 @@ class _GradesSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final published = grades.length;
+
     final passed = grades
         .where((grade) => grade.result == StudentGradeResult.passed)
         .length;
@@ -233,9 +239,13 @@ class _GradeFilters extends StatelessWidget {
 
   final List<String> subjects;
   final String? selectedSubject;
+
   final StudentGradeResult? selectedResult;
+
   final ValueChanged<String?> onSubjectChanged;
+
   final ValueChanged<StudentGradeResult?> onResultChanged;
+
   final VoidCallback onClear;
   final bool hasActiveFilters;
 
@@ -244,7 +254,13 @@ class _GradeFilters extends StatelessWidget {
     return Column(
       children: [
         DropdownButtonFormField<String?>(
+          key: const Key('student-grades-subject-filter'),
           initialValue: selectedSubject,
+
+          // Permite que el contenido use el ancho
+          // disponible sin desbordar el Row interno.
+          isExpanded: true,
+
           decoration: const InputDecoration(
             labelText: 'Materia',
             prefixIcon: Icon(Icons.menu_book_outlined),
@@ -252,16 +268,29 @@ class _GradeFilters extends StatelessWidget {
           items: [
             const DropdownMenuItem<String?>(
               value: null,
-              child: Text('Todas las materias'),
+              child: Text(
+                'Todas las materias',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             for (final subject in subjects)
-              DropdownMenuItem<String?>(value: subject, child: Text(subject)),
+              DropdownMenuItem<String?>(
+                value: subject,
+                child: Text(
+                  subject,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
           ],
           onChanged: onSubjectChanged,
         ),
         const SizedBox(height: AppSpacing.md),
         DropdownButtonFormField<StudentGradeResult?>(
+          key: const Key('student-grades-result-filter'),
           initialValue: selectedResult,
+          isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Resultado',
             prefixIcon: Icon(Icons.filter_alt_outlined),
@@ -269,15 +298,27 @@ class _GradeFilters extends StatelessWidget {
           items: const [
             DropdownMenuItem<StudentGradeResult?>(
               value: null,
-              child: Text('Todos los resultados'),
+              child: Text(
+                'Todos los resultados',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             DropdownMenuItem<StudentGradeResult?>(
               value: StudentGradeResult.passed,
-              child: Text('Aprobado'),
+              child: Text(
+                'Aprobado',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             DropdownMenuItem<StudentGradeResult?>(
               value: StudentGradeResult.notPassed,
-              child: Text('No aprobado'),
+              child: Text(
+                'No aprobado',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
           onChanged: onResultChanged,
@@ -287,6 +328,7 @@ class _GradeFilters extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
+              key: const Key('clear-student-grade-filters'),
               onPressed: onClear,
               icon: const Icon(Icons.clear),
               label: const Text('Limpiar filtros'),
@@ -307,7 +349,8 @@ class _EmptyGradesState extends StatelessWidget {
       icon: Icons.bar_chart_outlined,
       title: 'Sin calificaciones disponibles',
       description:
-          'Las calificaciones aparecerán cuando los resultados sean '
+          'Las calificaciones aparecerán '
+          'cuando los resultados sean '
           'publicados.',
     );
   }
@@ -324,8 +367,9 @@ class _NoGradeResultsState extends StatelessWidget {
       icon: Icons.search_off_outlined,
       title: 'Sin resultados',
       description:
-          'No existen calificaciones que coincidan con la búsqueda y los '
-          'filtros.',
+          'No existen calificaciones que '
+          'coincidan con la búsqueda y '
+          'los filtros.',
       action: OutlinedButton(
         onPressed: onClearFilters,
         child: const Text('Limpiar filtros'),

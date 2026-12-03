@@ -1,32 +1,37 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/entities/student_dashboard.dart';
+import '../../domain/entities/student_exam_summary.dart';
+import '../../domain/entities/student_session_credentials.dart';
+import '../screens/student/attempt/timed_student_exam_attempt_screen.dart';
+import '../screens/student/exams/detail/student_exam_detail_screen.dart';
 import '../screens/student/exams/student_exams_screen.dart';
 import '../screens/student/grades/student_grades_screen.dart';
 import '../screens/student/groups/student_groups_screen.dart';
 import '../screens/student/home/student_home_screen.dart';
-import '../../domain/entities/student_dashboard.dart';
 import '../screens/student/profile/student_profile_screen.dart';
-import '../../domain/entities/student_exam_summary.dart';
-import '../../domain/entities/student_session_credentials.dart';
-import '../screens/student/exams/detail/student_exam_detail_screen.dart';
-import '../state/attempts/start_exam_attempt_controller.dart';
-import '../screens/student/attempt/student_exam_attempt_screen.dart';
-import '../state/questions/exam_questions_controller.dart';
-import '../state/answers/save_answers_controller.dart';
-import '../state/finish/finish_exam_attempt_controller.dart';
 import '../selectors/student_exam_selectors.dart';
+import '../state/answers/save_answers_controller.dart';
+import '../state/attempts/start_exam_attempt_controller.dart';
+import '../state/finish/finish_exam_attempt_controller.dart';
+import '../state/questions/exam_questions_controller.dart';
+import '../state/questions/timed_exam_questions_controller.dart';
 
 /// Contenedor principal de navegación del portal móvil del alumno.
-/// `IndexedStack` conserva el estado básico de cada pantalla cuando el alumno
-/// cambia de destino.
+///
+/// [IndexedStack] conserva el estado básico de cada pantalla cuando el
+/// alumno cambia de destino.
 class StudentAppShell extends StatefulWidget {
   const StudentAppShell({
     required this.dashboard,
     required this.credentials,
     required this.startAttemptController,
     required this.questionsController,
+    required this.timedQuestionsController,
     required this.saveAnswersController,
+    required this.timedSaveAnswersController,
     required this.finishAttemptController,
+    required this.timedFinishAttemptController,
     required this.onRefreshDashboard,
     required this.dashboardErrorMessage,
     required this.onSignOut,
@@ -35,16 +40,39 @@ class StudentAppShell extends StatefulWidget {
 
   final StudentDashboard dashboard;
   final StudentSessionCredentials credentials;
+
   final StartExamAttemptController startAttemptController;
+
+  /// Controlador del flujo de preguntas v1.
+  ///
+  /// Se conserva durante la transición al contrato temporizado.
   final ExamQuestionsController questionsController;
+
+  /// Controlador del flujo protegido de preguntas v2.
+  final TimedExamQuestionsController timedQuestionsController;
+
+  /// Controlador de respuestas v1.
   final SaveAnswersController saveAnswersController;
+
+  /// Controlador de respuestas temporizadas v2.
+  final SaveAnswersController timedSaveAnswersController;
+
+  /// Controlador de entrega v1.
   final FinishExamAttemptController finishAttemptController;
+
+  /// Controlador de entrega temporizada v2.
+  final FinishExamAttemptController timedFinishAttemptController;
+
   final Future<bool> Function() onRefreshDashboard;
+
   final String? Function() dashboardErrorMessage;
+
   final VoidCallback onSignOut;
 
   @override
-  State<StudentAppShell> createState() => _StudentAppShellState();
+  State<StudentAppShell> createState() {
+    return _StudentAppShellState();
+  }
 }
 
 class _StudentAppShellState extends State<StudentAppShell> {
@@ -81,8 +109,9 @@ class _StudentAppShellState extends State<StudentAppShell> {
         return AlertDialog(
           title: const Text('Cerrar sesión'),
           content: const Text(
-            'Tendrás que ingresar nuevamente tu folio y '
-            'código personal para acceder.',
+            'Tendrás que ingresar nuevamente '
+            'tu folio y código personal para '
+            'acceder.',
           ),
           actions: [
             TextButton(
@@ -130,7 +159,7 @@ class _StudentAppShellState extends State<StudentAppShell> {
       limit: 3,
     );
 
-    final destinations = [
+    final destinations = <Widget>[
       StudentHomeScreen(
         studentName: widget.dashboard.student.name,
         pendingExamCount: pendingExamCount,
@@ -194,7 +223,9 @@ class _StudentAppShellState extends State<StudentAppShell> {
         builder: (detailContext) {
           return StudentExamDetailScreen(
             exam: exam,
-            startErrorMessage: () => widget.startAttemptController.errorMessage,
+            startErrorMessage: () {
+              return widget.startAttemptController.errorMessage;
+            },
             onStartExam: (_) async {
               final examId = int.tryParse(exam.id);
 
@@ -220,19 +251,22 @@ class _StudentAppShellState extends State<StudentAppShell> {
                 return false;
               }
 
-              widget.questionsController.reset();
-              widget.saveAnswersController.reset();
-              widget.finishAttemptController.reset();
+              _resetTimedAttemptControllers();
 
               final delivered = await navigator.pushReplacement<bool, void>(
                 MaterialPageRoute<bool>(
-                  builder: (context) {
-                    return StudentExamAttemptScreen(
+                  builder: (attemptContext) {
+                    return TimedStudentExamAttemptScreen(
                       exam: exam,
                       attempt: attempt,
-                      questionsController: widget.questionsController,
-                      saveAnswersController: widget.saveAnswersController,
-                      finishAttemptController: widget.finishAttemptController,
+                      questionsController: widget.timedQuestionsController,
+                      saveAnswersController: widget.timedSaveAnswersController,
+                      onReviewRequested: () async {
+                        await _reviewAndFinishTimedAttempt(
+                          attemptContext: attemptContext,
+                          sessionToken: attempt.sessionToken,
+                        );
+                      },
                     );
                   },
                 ),
@@ -242,8 +276,7 @@ class _StudentAppShellState extends State<StudentAppShell> {
                 return true;
               }
 
-              widget.saveAnswersController.reset();
-              widget.questionsController.reset();
+              _resetTimedAttemptControllers();
               widget.startAttemptController.reset();
 
               final refreshed = await widget.onRefreshDashboard();
@@ -252,14 +285,12 @@ class _StudentAppShellState extends State<StudentAppShell> {
                 return true;
               }
 
-              widget.finishAttemptController.reset();
-
               if (refreshed) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(
-                      'El examen fue entregado y el portal '
-                      'se actualizó.',
+                      'El examen fue entregado '
+                      'y el portal se actualizó.',
                     ),
                   ),
                 );
@@ -273,8 +304,9 @@ class _StudentAppShellState extends State<StudentAppShell> {
                 SnackBar(
                   content: Text(
                     refreshError ??
-                        'El examen fue entregado, pero no fue '
-                            'posible actualizar el portal.',
+                        'El examen fue entregado, '
+                            'pero no fue posible '
+                            'actualizar el portal.',
                   ),
                   action: SnackBarAction(
                     label: 'Actualizar',
@@ -291,6 +323,12 @@ class _StudentAppShellState extends State<StudentAppShell> {
         },
       ),
     );
+  }
+
+  void _resetTimedAttemptControllers() {
+    widget.timedQuestionsController.reset();
+    widget.timedSaveAnswersController.reset();
+    widget.timedFinishAttemptController.reset();
   }
 
   Future<void> _retryDashboardRefresh() async {
@@ -318,5 +356,217 @@ class _StudentAppShellState extends State<StudentAppShell> {
               ),
       ),
     );
+  }
+
+  Future<bool> _reviewAndFinishTimedAttempt({
+    required BuildContext attemptContext,
+    required String sessionToken,
+  }) async {
+    final questionsController = widget.timedQuestionsController;
+
+    final saveAnswersController = widget.timedSaveAnswersController;
+
+    final finishAttemptController = widget.timedFinishAttemptController;
+
+    final total = questionsController.totalQuestions;
+
+    final answered = questionsController.descriptors.where((descriptor) {
+      final state = saveAnswersController.stateFor(descriptor.id);
+
+      return state.savedAnswer.trim().isNotEmpty;
+    }).length;
+
+    final unanswered = total - answered;
+
+    final shouldFinish = await showModalBottomSheet<bool>(
+      context: attemptContext,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (bottomSheetContext) {
+        return AnimatedBuilder(
+          animation: Listenable.merge([
+            saveAnswersController,
+            finishAttemptController,
+          ]),
+          builder: (context, child) {
+            final canFinish =
+                !finishAttemptController.isLoading &&
+                !saveAnswersController.isSavingAny &&
+                !saveAnswersController.hasPendingAnswers;
+
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Revisión del intento',
+                    style: Theme.of(bottomSheetContext).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '$answered de $total preguntas '
+                    'tienen una respuesta '
+                    'confirmada.',
+                  ),
+                  const SizedBox(height: 16),
+                  if (unanswered > 0)
+                    Text(
+                      'Quedan $unanswered preguntas '
+                      'sin respuesta confirmada.',
+                    )
+                  else
+                    const Text(
+                      'Todas las preguntas tienen '
+                      'una respuesta confirmada.',
+                    ),
+                  const SizedBox(height: 24),
+                  ElevatedButton.icon(
+                    key: const Key('finish-timed-exam-button'),
+                    onPressed: canFinish
+                        ? () {
+                            Navigator.of(bottomSheetContext).pop(true);
+                          }
+                        : null,
+                    icon: finishAttemptController.isLoading
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.send_outlined),
+                    label: const Text('Entregar examen'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(bottomSheetContext).pop(false);
+                    },
+                    child: const Text('Cerrar revisión'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (shouldFinish != true || !attemptContext.mounted) {
+      return false;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: attemptContext,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Entregar examen'),
+          content: Text(
+            unanswered > 0
+                ? 'Quedan $unanswered preguntas '
+                      'sin respuesta confirmada. '
+                      'Después de entregar no '
+                      'podrás modificar el examen.'
+                : 'Después de entregar no '
+                      'podrás modificar el examen.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton.icon(
+              key: const Key('confirm-finish-timed-exam-button'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              icon: const Icon(Icons.send_outlined),
+              label: const Text('Entregar definitivamente'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !attemptContext.mounted) {
+      return false;
+    }
+
+    final finished = await finishAttemptController.finish(
+      sessionToken: sessionToken,
+    );
+
+    if (!attemptContext.mounted) {
+      return false;
+    }
+
+    if (!finished) {
+      ScaffoldMessenger.of(attemptContext).showSnackBar(
+        SnackBar(
+          content: Text(
+            finishAttemptController.errorMessage ??
+                'No fue posible entregar '
+                    'el examen.',
+          ),
+        ),
+      );
+
+      return false;
+    }
+
+    final result = finishAttemptController.finishedAttempt;
+
+    if (result == null) {
+      return false;
+    }
+
+    await showDialog<void>(
+      context: attemptContext,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        final submittedAt = result.submittedAt.toLocal();
+
+        final day = submittedAt.day.toString().padLeft(2, '0');
+
+        final month = submittedAt.month.toString().padLeft(2, '0');
+
+        final hour = submittedAt.hour.toString().padLeft(2, '0');
+
+        final minute = submittedAt.minute.toString().padLeft(2, '0');
+
+        return AlertDialog(
+          icon: const Icon(Icons.check_circle_outline, size: 48),
+          title: const Text('Examen entregado correctamente'),
+          content: Text(
+            'Fecha de entrega:\n'
+            '$day/$month/${submittedAt.year} '
+            '$hour:$minute\n\n'
+            'Tu resultado puede permanecer '
+            'en revisión hasta que el docente '
+            'termine la calificación.',
+          ),
+          actions: [
+            ElevatedButton(
+              key: const Key('finish-timed-exam-return-button'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Volver al portal'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!attemptContext.mounted) {
+      return false;
+    }
+
+    Navigator.of(attemptContext).pop(true);
+
+    return true;
   }
 }

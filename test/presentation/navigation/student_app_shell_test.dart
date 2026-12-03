@@ -3,29 +3,19 @@ import 'package:aplicador_evaluador_mobile/presentation/navigation/student_app_s
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fixtures/student_dashboard_fixture.dart';
 import '../../support/fixtures/student_attempt_fixture.dart';
+import '../../support/fixtures/student_dashboard_fixture.dart';
+import '../../support/fixtures/timed_exam_questions_fixture.dart';
 
 void main() {
   Future<void> buildShell(
     WidgetTester tester, {
     ThemeMode themeMode = ThemeMode.light,
+    VoidCallback? onSignOut,
   }) async {
-    final startAttemptController = buildTestStartAttemptController();
+    final dependencies = _buildShellDependencies();
 
-    final questionsController = buildTestQuestionsController();
-
-    final saveAnswersController = buildTestSaveAnswersController();
-
-    final finishAttemptController = buildTestFinishAttemptController();
-
-    addTearDown(startAttemptController.dispose);
-
-    addTearDown(questionsController.dispose);
-
-    addTearDown(saveAnswersController.dispose);
-
-    addTearDown(finishAttemptController.dispose);
+    addTearDown(dependencies.dispose);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -35,13 +25,18 @@ void main() {
         home: StudentAppShell(
           dashboard: emptyStudentDashboard,
           credentials: testStudentCredentials,
-          startAttemptController: startAttemptController,
-          questionsController: questionsController,
-          saveAnswersController: saveAnswersController,
-          finishAttemptController: finishAttemptController,
+          startAttemptController: dependencies.startAttemptController,
+          questionsController: dependencies.questionsController,
+          timedQuestionsController:
+              dependencies.timedDependencies.questionsController,
+          saveAnswersController: dependencies.saveAnswersController,
+          timedSaveAnswersController: dependencies.timedSaveAnswersController,
+          finishAttemptController: dependencies.finishAttemptController,
+          timedFinishAttemptController:
+              dependencies.timedFinishAttemptController,
           onRefreshDashboard: () async => true,
           dashboardErrorMessage: () => null,
-          onSignOut: () {},
+          onSignOut: onSignOut ?? () {},
         ),
       ),
     );
@@ -64,9 +59,14 @@ void main() {
     );
 
     expect(navigationBar.selectedIndex, 0);
+
     expect(find.text('Portal del alumno'), findsOneWidget);
+
     expect(
-      find.text('Consulta tus actividades y accesos principales.'),
+      find.text(
+        'Consulta tus actividades y '
+        'accesos principales.',
+      ),
       findsOneWidget,
     );
   });
@@ -75,6 +75,7 @@ void main() {
     await buildShell(tester);
 
     await tester.tap(navigationDestination('Exámenes'));
+
     await tester.pumpAndSettle();
 
     final navigationBar = tester.widget<NavigationBar>(
@@ -82,6 +83,7 @@ void main() {
     );
 
     expect(navigationBar.selectedIndex, 1);
+
     expect(find.text('Sin exámenes disponibles'), findsOneWidget);
   });
 
@@ -89,6 +91,7 @@ void main() {
     await buildShell(tester);
 
     await tester.tap(navigationDestination('Calificaciones'));
+
     await tester.pumpAndSettle();
 
     final navigationBar = tester.widget<NavigationBar>(
@@ -96,6 +99,7 @@ void main() {
     );
 
     expect(navigationBar.selectedIndex, 2);
+
     expect(find.text('Sin calificaciones disponibles'), findsOneWidget);
   });
 
@@ -103,6 +107,7 @@ void main() {
     await buildShell(tester);
 
     await tester.tap(navigationDestination('Mis grupos'));
+
     await tester.pumpAndSettle();
 
     final navigationBar = tester.widget<NavigationBar>(
@@ -110,12 +115,12 @@ void main() {
     );
 
     expect(navigationBar.selectedIndex, 3);
+
     expect(find.text('Sin grupos asociados'), findsOneWidget);
   });
 
-  testWidgets('abre Exámenes desde la estadística Por realizar', (
-    tester,
-  ) async {
+  testWidgets('abre Exámenes desde la estadística '
+      'Por realizar', (tester) async {
     await buildShell(tester);
 
     final pendingStatistic = find.byKey(const Key('pending-exams-statistic'));
@@ -135,9 +140,8 @@ void main() {
     expect(find.text('Sin exámenes disponibles'), findsOneWidget);
   });
 
-  testWidgets('abre Calificaciones desde la estadística Entregados', (
-    tester,
-  ) async {
+  testWidgets('abre Calificaciones desde la '
+      'estadística Entregados', (tester) async {
     await buildShell(tester);
 
     await tester.tap(find.byKey(const Key('completed-exams-statistic')));
@@ -153,9 +157,8 @@ void main() {
     expect(find.text('Sin calificaciones disponibles'), findsOneWidget);
   });
 
-  testWidgets('abre Mis grupos desde la estadística correspondiente', (
-    tester,
-  ) async {
+  testWidgets('abre Mis grupos desde la '
+      'estadística correspondiente', (tester) async {
     await buildShell(tester);
 
     await tester.tap(find.byKey(const Key('registered-groups-statistic')));
@@ -175,52 +178,157 @@ void main() {
     await buildShell(tester, themeMode: ThemeMode.dark);
 
     final context = tester.element(find.byType(StudentAppShell));
+
     final theme = Theme.of(context);
 
     expect(theme.brightness, Brightness.dark);
+
     expect(find.byType(NavigationBar), findsOneWidget);
+
     expect(find.text('Portal del alumno'), findsOneWidget);
+
     expect(
-      find.text('Consulta tus actividades y accesos principales.'),
+      find.text(
+        'Consulta tus actividades y '
+        'accesos principales.',
+      ),
       findsOneWidget,
     );
   });
 
-  testWidgets('confirma el cierre de sesión del alumno', (tester) async {
+  testWidgets('cancela el cierre de sesión del alumno', (tester) async {
     var signedOut = false;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: StudentAppShell(
-          dashboard: emptyStudentDashboard,
-          credentials: testStudentCredentials,
-          startAttemptController: buildTestStartAttemptController(),
-          questionsController: buildTestQuestionsController(),
-          saveAnswersController: buildTestSaveAnswersController(),
-          finishAttemptController: buildTestFinishAttemptController(),
-          onRefreshDashboard: () async => true,
-          dashboardErrorMessage: () => null,
-          onSignOut: () {
-            signedOut = true;
-          },
-        ),
-      ),
+    await buildShell(
+      tester,
+      onSignOut: () {
+        signedOut = true;
+      },
     );
 
-    await tester.pumpAndSettle();
-
     await tester.tap(find.byTooltip('Perfil'));
+
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('student-sign-out-button')));
+
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+
+    expect(
+      find.byKey(const Key('confirm-student-sign-out-button')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+
+    await tester.pumpAndSettle();
+
+    expect(signedOut, isFalse);
+
+    // El diálogo ya no debe existir.
+    expect(find.byType(AlertDialog), findsNothing);
+
+    // La confirmación pertenece exclusivamente al diálogo.
+    expect(
+      find.byKey(const Key('confirm-student-sign-out-button')),
+      findsNothing,
+    );
+
+    // El alumno permanece en la pantalla de perfil.
+    expect(find.byKey(const Key('student-sign-out-button')), findsOneWidget);
+  });
+
+  testWidgets('confirma el cierre de sesión '
+      'del alumno', (tester) async {
+    var signedOut = false;
+
+    await buildShell(
+      tester,
+      onSignOut: () {
+        signedOut = true;
+      },
+    );
+
+    await tester.tap(find.byTooltip('Perfil'));
+
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('student-sign-out-button')));
+
     await tester.pumpAndSettle();
 
     expect(find.text('Cerrar sesión'), findsWidgets);
 
     await tester.tap(find.byKey(const Key('confirm-student-sign-out-button')));
+
     await tester.pumpAndSettle();
 
     expect(signedOut, isTrue);
   });
+}
+
+_ShellTestDependencies _buildShellDependencies() {
+  final startAttemptController = buildTestStartAttemptController();
+
+  final questionsController = buildTestQuestionsController();
+
+  // Controlador de respuestas v1.
+  final saveAnswersController = buildTestSaveAnswersController();
+
+  // Controlador independiente para respuestas v2.
+  final timedSaveAnswersController = buildTestSaveAnswersController();
+
+  // Controlador de entrega v1.
+  final finishAttemptController = buildTestFinishAttemptController();
+
+  // Controlador independiente para entrega v2.
+  final timedFinishAttemptController = buildTestFinishAttemptController();
+
+  final timedDependencies = buildTestTimedExamDependencies();
+
+  return _ShellTestDependencies(
+    startAttemptController: startAttemptController,
+    questionsController: questionsController,
+    saveAnswersController: saveAnswersController,
+    timedSaveAnswersController: timedSaveAnswersController,
+    finishAttemptController: finishAttemptController,
+    timedFinishAttemptController: timedFinishAttemptController,
+    timedDependencies: timedDependencies,
+  );
+}
+
+class _ShellTestDependencies {
+  const _ShellTestDependencies({
+    required this.startAttemptController,
+    required this.questionsController,
+    required this.saveAnswersController,
+    required this.timedSaveAnswersController,
+    required this.finishAttemptController,
+    required this.timedFinishAttemptController,
+    required this.timedDependencies,
+  });
+
+  final dynamic startAttemptController;
+  final dynamic questionsController;
+  final dynamic saveAnswersController;
+  final dynamic timedSaveAnswersController;
+  final dynamic finishAttemptController;
+  final dynamic timedFinishAttemptController;
+
+  final TestTimedExamDependencies timedDependencies;
+
+  void dispose() {
+    startAttemptController.dispose();
+    questionsController.dispose();
+
+    saveAnswersController.dispose();
+    timedSaveAnswersController.dispose();
+
+    finishAttemptController.dispose();
+    timedFinishAttemptController.dispose();
+
+    timedDependencies.dispose();
+  }
 }

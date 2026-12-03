@@ -214,5 +214,107 @@ void main() {
 
       dataSource.close();
     });
+
+    test('conserva el contrato v1 de forma predeterminada', () async {
+      late http.Request receivedRequest;
+
+      final source = StudentFinishAttemptRemoteDataSource(
+        client: MockClient((request) async {
+          receivedRequest = request;
+
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'intento_id': 17,
+                'estado': 'finalizado',
+                'fecha_entrega': '2026-12-01T20:30:00Z',
+              },
+            }),
+            200,
+            headers: const {'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      await source.finish(sessionToken: 'token-sintetico');
+
+      expect(receivedRequest.url.path, '/api/v1/student/attempts/finish');
+
+      source.close();
+    });
+
+    test('finaliza un intento mediante el contrato v2', () async {
+      late http.Request receivedRequest;
+
+      late Map<String, dynamic> receivedBody;
+
+      final source = StudentFinishAttemptRemoteDataSource(
+        useTimedContract: true,
+        client: MockClient((request) async {
+          receivedRequest = request;
+
+          receivedBody = Map<String, dynamic>.from(
+            jsonDecode(request.body) as Map,
+          );
+
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'intento_id': 17,
+                'estado': 'finalizado',
+                'fecha_entrega': '2026-12-01T20:30:00Z',
+              },
+            }),
+            200,
+            headers: const {'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      final result = await source.finish(sessionToken: 'token-sintetico');
+
+      expect(receivedRequest.method, 'POST');
+
+      expect(receivedRequest.url.path, '/api/v2/student/attempts/finish');
+
+      expect(receivedBody, {'token_sesion': 'token-sintetico'});
+
+      expect(result.status, isNotEmpty);
+
+      source.close();
+    });
+
+    test('convierte UPGRADE_REQUIRED en solicitud fallida', () async {
+      final source = StudentFinishAttemptRemoteDataSource(
+        useTimedContract: true,
+        client: MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'code': 'UPGRADE_REQUIRED',
+              'message':
+                  'Este intento requiere el '
+                  'contrato temporizado.',
+            }),
+            409,
+            headers: const {'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      await expectLater(
+        source.finish(sessionToken: 'token-sintetico'),
+        throwsA(
+          isA<ApiException>()
+              .having(
+                (error) => error.type,
+                'type',
+                ApiFailureType.requestFailed,
+              )
+              .having((error) => error.statusCode, 'statusCode', 409),
+        ),
+      );
+
+      source.close();
+    });
   });
 }

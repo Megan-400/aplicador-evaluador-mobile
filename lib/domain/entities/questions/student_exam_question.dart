@@ -1,3 +1,4 @@
+import 'student_matching_columns.dart';
 import 'student_matching_pair.dart';
 import 'student_question_option.dart';
 import 'student_question_type.dart';
@@ -12,35 +13,37 @@ class StudentExamQuestion {
     required this.timeSeconds,
     this.options = const [],
     this.matchingPairs = const [],
+    this.matchingColumns,
   });
 
-  /// Identificador `examen_pregunta_id` utilizado para guardar respuestas.
+  /// Identificador `examen_pregunta_id`.
   final int id;
 
-  /// Identificador del apartado al que pertenece la pregunta.
+  /// Identificador del apartado.
   final int sectionId;
 
-  /// Tipo de control que debe mostrarse al alumno.
+  /// Tipo de control que debe mostrarse.
   final StudentQuestionType type;
 
-  /// Enunciado visible de la pregunta.
+  /// Enunciado visible.
   final String prompt;
 
-  /// Tiempo asignado a la pregunta por el backend.
+  /// Tiempo asignado por el backend.
   final int timeSeconds;
 
-  /// Opciones disponibles para una pregunta de opción múltiple.
-  ///
-  /// [StudentQuestionOption.value] es el valor que debe enviarse al backend,
-  /// por ejemplo `A` o `B`.
-  ///
-  /// [StudentQuestionOption.label] es el texto mostrado al alumno.
+  /// Opciones para una pregunta de opción múltiple.
   final List<StudentQuestionOption> options;
 
-  /// Pares disponibles para una pregunta de relación de columnas.
+  /// Compatibilidad con el contrato v1.
   final List<StudentMatchingPair> matchingPairs;
 
-  bool get isOpen => type == StudentQuestionType.open;
+  /// Columnas independientes recibidas mediante v2.
+  /// Las listas no deben emparejarse por índice.
+  final StudentMatchingColumns? matchingColumns;
+
+  bool get isOpen {
+    return type == StudentQuestionType.open;
+  }
 
   bool get isMultipleChoice {
     return type == StudentQuestionType.multipleChoice;
