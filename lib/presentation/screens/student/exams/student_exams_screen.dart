@@ -195,6 +195,7 @@ class _ExamFilters extends StatelessWidget {
       children: [
         DropdownButtonFormField<String?>(
           initialValue: selectedSubject,
+          isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Materia',
             prefixIcon: Icon(Icons.menu_book_outlined),
@@ -212,6 +213,7 @@ class _ExamFilters extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         DropdownButtonFormField<StudentExamStatus?>(
           initialValue: selectedStatus,
+          isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Estado',
             prefixIcon: Icon(Icons.filter_alt_outlined),
