@@ -134,5 +134,50 @@ void main() {
         throwsA(isA<FormatException>()),
       );
     });
+
+    test('parsea reingreso sin codigo_acceso usando fallback', () {
+      final json = {
+        'data': {
+          'alumno_id': 23,
+          'grupo_id': 99,
+          'materia': 'Física',
+          'nombre': 'María Torres',
+          'estado': 'inscrito',
+          'modo': 'reingreso',
+          'credencial_version': 2,
+          // sin codigo_acceso
+        },
+      };
+
+      final result = StudentEnrollmentModel.fromJson(
+        json,
+        fallbackAccessCode: 'NDEE98',
+      );
+
+      expect(result.studentId, 23);
+      expect(result.mode, 'reingreso');
+      expect(result.accessCode, 'NDEE98');
+      expect(result.isNewEnrollment, isFalse);
+    });
+
+    test('rechaza modo desconocido', () {
+      final json = {
+        'data': {
+          'alumno_id': 1,
+          'grupo_id': 1,
+          'materia': 'X',
+          'nombre': 'Y',
+          'estado': 'inscrito',
+          'modo': 'raro',
+          'credencial_version': 1,
+          'codigo_acceso': 'ABCD27',
+        },
+      };
+
+      expect(
+        () => StudentEnrollmentModel.fromJson(json),
+        throwsA(isA<FormatException>()),
+      );
+    });
   });
 }

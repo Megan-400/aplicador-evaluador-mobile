@@ -96,6 +96,7 @@ class _FakeEnrollmentRepository implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) async {
     callCount++;
     receivedFolio = groupFolio;

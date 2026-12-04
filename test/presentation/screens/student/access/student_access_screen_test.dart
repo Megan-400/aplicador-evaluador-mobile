@@ -348,6 +348,7 @@ class _SuccessEnrollmentRepository implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) async {
     return StudentEnrollment(
       studentId: 17,

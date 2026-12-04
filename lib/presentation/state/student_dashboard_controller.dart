@@ -110,6 +110,29 @@ class StudentDashboardController extends ChangeNotifier {
     }
   }
 
+  /// Reemplaza el accessCode en memoria sin reautenticar.
+  /// Se usa cuando el backend rota la credencial tras una operación
+  /// que no es un alta inicial (por ejemplo, unirse a un grupo).
+  void updateSessionAccessCode(String newAccessCode) {
+    final current = _credentials;
+
+    if (current == null) {
+      return;
+    }
+
+    final normalized = newAccessCode.trim().toUpperCase();
+
+    if (normalized.isEmpty || normalized == current.accessCode) {
+      return;
+    }
+
+    _credentials = StudentSessionCredentials(
+      folio: current.folio,
+      accessCode: normalized,
+    );
+    // Sin notifyListeners: el refresh posterior lo hará.
+  }
+
   void signOut() {
     _credentials = null;
     _dashboard = null;

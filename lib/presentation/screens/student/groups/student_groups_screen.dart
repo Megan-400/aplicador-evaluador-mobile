@@ -12,11 +12,13 @@ class StudentGroupsScreen extends StatefulWidget {
   const StudentGroupsScreen({
     this.groups = const [],
     this.onJoinGroup,
+    this.onSubmitJoin,
     super.key,
   });
 
   final List<StudentGroupSummary> groups;
   final VoidCallback? onJoinGroup;
+  final Future<JoinGroupResult> Function(String code)? onSubmitJoin;
 
   @override
   State<StudentGroupsScreen> createState() => _StudentGroupsScreenState();
@@ -63,10 +65,18 @@ class _StudentGroupsScreenState extends State<StudentGroupsScreen> {
   }
 
   Future<void> _requestJoinGroup() async {
-    final callback = widget.onJoinGroup;
+    final legacy = widget.onJoinGroup;
+    if (legacy != null) {
+      legacy();
+      return;
+    }
 
-    if (callback != null) {
-      callback();
+    final submit = widget.onSubmitJoin;
+    if (submit == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('La unión a grupos no está configurada.')),
+      );
       return;
     }
 
@@ -75,16 +85,7 @@ class _StudentGroupsScreenState extends State<StudentGroupsScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) {
-        return JoinGroupSheet(
-          onSubmit: (code) async {
-            return const JoinGroupResult(
-              status: JoinGroupResultStatus.connectionError,
-              message:
-                  'La conexión con el servicio de grupos todavía no está '
-                  'disponible.',
-            );
-          },
-        );
+        return JoinGroupSheet(onSubmit: submit);
       },
     );
   }

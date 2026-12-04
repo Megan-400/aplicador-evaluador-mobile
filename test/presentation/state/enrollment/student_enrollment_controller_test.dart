@@ -286,6 +286,7 @@ class _SuccessEnrollmentRepository implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) async {
     callCount++;
     receivedFolio = groupFolio;
@@ -313,6 +314,7 @@ class _FailureEnrollmentRepository implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) {
     throw exception;
   }
@@ -328,6 +330,7 @@ class _PendingEnrollmentRepository implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) {
     callCount++;
     return _completer.future;
@@ -345,6 +348,7 @@ class _FailOnceEnrollmentRepository implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) async {
     callCount++;
 
@@ -367,6 +371,7 @@ class _UnexpectedFailureEnrollmentRepository
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) {
     throw StateError('Error sintético inesperado.');
   }

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../../../../core/theme/app_dimensions.dart';
 import '../../../../../core/theme/app_spacing.dart';
+import '../../access/qr/student_group_qr_scanner_screen.dart';
+import 'join_group_qr_parser.dart';
 import 'join_group_code.dart';
 
 typedef JoinGroupSubmitCallback = Future<JoinGroupResult> Function(String code);
@@ -113,6 +115,29 @@ class _JoinGroupSheetState extends State<JoinGroupSheet> {
     }
   }
 
+  Future<void> _openQrScanner() async {
+    FocusScope.of(context).unfocus();
+
+    final scannedCode = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => StudentGroupQrScannerScreen(
+          title: 'Escanear código del grupo',
+          parse: JoinGroupQrParser.parse,
+        ),
+      ),
+    );
+
+    if (!mounted || scannedCode == null || scannedCode.isEmpty) {
+      return;
+    }
+
+    _codeController.value = TextEditingValue(
+      text: scannedCode,
+      selection: TextSelection.collapsed(offset: scannedCode.length),
+    );
+    _normalizeCode(scannedCode);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -157,14 +182,23 @@ class _JoinGroupSheetState extends State<JoinGroupSheet> {
                   autofocus: true,
                   textCapitalization: TextCapitalization.characters,
                   textInputAction: TextInputAction.done,
-                  maxLength: JoinGroupCode.requiredLength,
+                  maxLength: JoinGroupCode.maximumLength,
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9 ]')),
+                    LengthLimitingTextInputFormatter(
+                      JoinGroupCode.maximumLength,
+                    ),
                   ],
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Código del grupo',
                     hintText: 'Ejemplo: ABC123',
-                    prefixIcon: Icon(Icons.key_outlined),
+                    prefixIcon: const Icon(Icons.key_outlined),
+                    suffixIcon: IconButton(
+                      key: const Key('join-group-scan-qr-button'),
+                      onPressed: _isSubmitting ? null : _openQrScanner,
+                      tooltip: 'Escanear código QR',
+                      icon: const Icon(Icons.qr_code_scanner),
+                    ),
                     counterText: '',
                   ),
                   validator: JoinGroupCode.validate,

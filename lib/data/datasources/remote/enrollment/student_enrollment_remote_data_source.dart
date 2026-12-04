@@ -19,8 +19,20 @@ class StudentEnrollmentRemoteDataSource {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) async {
     try {
+      final body = <String, dynamic>{'folio_codigo': groupFolio};
+
+      // Sin accessCode → alta nueva (el backend devuelve un PIN).
+      // Con accessCode → reingreso: el backend vincula al alumno existente
+      // al folio indicado, sin crear un duplicado.
+      if (accessCode != null && accessCode.trim().isNotEmpty) {
+        body['codigo_acceso'] = accessCode.trim().toUpperCase();
+      } else {
+        body['nombre'] = studentName;
+      }
+
       final response = await _client
           .post(
             Uri.parse('${ApiConfig.baseUrl}/grupos/unirse'),
@@ -28,42 +40,38 @@ class StudentEnrollmentRemoteDataSource {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
             },
-            body: jsonEncode({
-              'folio_codigo': groupFolio,
-              'nombre': studentName,
-            }),
+            body: jsonEncode(body),
           )
           .timeout(ApiConfig.timeout);
 
-      final body = _decodeBody(response.body);
+      final responseBody = _decodeBody(response.body);
 
-      if (response.statusCode == 201) {
-        return StudentEnrollmentModel.fromJson(body);
+      // Alta nueva = 201. Reingreso = 200. Cualquier otro es error.
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return StudentEnrollmentModel.fromJson(
+          responseBody,
+          fallbackAccessCode: accessCode,
+        );
       }
 
-      throw _exceptionFor(response.statusCode, body);
+      throw _exceptionFor(response.statusCode, responseBody);
     } on ApiException {
       rethrow;
     } on TimeoutException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message:
-            'El servicio tardó demasiado en crear '
-            'el perfil.',
+        message: 'El servicio tardó demasiado en crear el perfil.',
       );
     } on SocketException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message:
-            'No fue posible crear el perfil. '
-            'Revisa tu conexión.',
+        message: 'No fue posible crear el perfil. Revisa tu conexión.',
       );
     } on FormatException catch (error) {
       throw ApiException(
         type: ApiFailureType.invalidResponse,
         message: error.message.isEmpty
-            ? 'La confirmación de inscripción no '
-                  'tiene un formato válido.'
+            ? 'La confirmación de inscripción no tiene un formato válido.'
             : error.message,
       );
     } on http.ClientException {

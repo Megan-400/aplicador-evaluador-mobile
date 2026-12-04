@@ -16,6 +16,7 @@ void main() {
     ThemeMode themeMode = ThemeMode.light,
     Future<void> Function({
       required String groupFolio,
+      required String studentName,
       required String accessCode,
     })?
     onContinue,
@@ -46,8 +47,7 @@ void main() {
           groupFolio: 'GRUPO1',
           controller: controller,
           onContinue:
-              onContinue ??
-              ({required groupFolio, required accessCode}) async {
+              ({required String groupFolio, required String accessCode}) async {
                 continuedFolio = groupFolio;
                 continuedCode = accessCode;
               },
@@ -323,6 +323,7 @@ class _SuccessEnrollmentRepository implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) async {
     callCount++;
     receivedFolio = groupFolio;
@@ -346,6 +347,7 @@ class _FailureEnrollmentRepository implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) {
     throw const ApiException(
       type: ApiFailureType.groupUnavailable,

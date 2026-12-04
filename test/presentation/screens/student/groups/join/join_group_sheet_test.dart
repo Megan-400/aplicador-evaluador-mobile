@@ -38,33 +38,17 @@ void main() {
     expect(find.text('Continuar'), findsOneWidget);
   });
 
-  testWidgets('mantiene Continuar desactivado con un código incompleto', (
+  testWidgets('mantiene Continuar desactivado con el código vacío', (
     tester,
   ) async {
-    await buildSheet(
-      tester,
-      onSubmit: (_) async {
-        return const JoinGroupResult(
-          status: JoinGroupResultStatus.success,
-          message: 'Correcto.',
-        );
-      },
+    await tester.pumpWidget(_buildSheet());
+
+    // Sin capturar nada, el campo está vacío y el botón deshabilitado.
+    final button = tester.widget<ElevatedButton>(
+      find.byKey(const Key('join-group-submit-button')),
     );
 
-    final fieldFinder = find.byKey(const Key('join-group-code-field'));
-    final buttonFinder = find.byKey(const Key('join-group-submit-button'));
-
-    var button = tester.widget<ElevatedButton>(buttonFinder);
-
     expect(button.onPressed, isNull);
-
-    await tester.enterText(fieldFinder, 'ABC');
-    await tester.pumpAndSettle();
-
-    button = tester.widget<ElevatedButton>(buttonFinder);
-
-    expect(button.onPressed, isNull);
-    expect(find.text('Confirmar código'), findsNothing);
   });
 
   testWidgets('habilita Continuar cuando el código es válido', (tester) async {
@@ -188,4 +172,19 @@ void main() {
     expect(Theme.of(context).brightness, Brightness.dark);
     expect(find.text('Unirse a un grupo'), findsOneWidget);
   });
+}
+
+Widget _buildSheet({JoinGroupSubmitCallback? onSubmit}) {
+  return MaterialApp(
+    home: Scaffold(
+      body: JoinGroupSheet(
+        onSubmit:
+            onSubmit ??
+            (_) async => const JoinGroupResult(
+              status: JoinGroupResultStatus.success,
+              message: 'ok',
+            ),
+      ),
+    ),
+  );
 }

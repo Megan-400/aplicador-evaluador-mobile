@@ -1,6 +1,7 @@
 import 'package:aplicador_evaluador_mobile/core/theme/app_theme.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/student_group_summary.dart';
 import 'package:aplicador_evaluador_mobile/presentation/screens/student/groups/student_groups_screen.dart';
+import 'package:aplicador_evaluador_mobile/presentation/screens/student/groups/join/join_group_code.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -146,5 +147,42 @@ void main() {
 
     expect(Theme.of(context).brightness, Brightness.dark);
     expect(find.text('Mis grupos'), findsOneWidget);
+  });
+
+  testWidgets('invoca onSubmitJoin cuando se envía un código', (tester) async {
+    String? receivedCode;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StudentGroupsScreen(
+            groups: const [],
+            onSubmitJoin: (code) async {
+              receivedCode = code;
+              return const JoinGroupResult(
+                status: JoinGroupResultStatus.success,
+                message: 'ok',
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Unirse a un grupo'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('join-group-code-field')),
+      'ABC123',
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('join-group-submit-button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Confirmar'));
+    await tester.pumpAndSettle();
+
+    expect(receivedCode, 'ABC123');
   });
 }

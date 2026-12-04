@@ -69,6 +69,8 @@ class _MyAppState extends State<MyApp> {
   late final StudentEnrollmentRemoteDataSource _enrollmentRemoteDataSource;
   late final StudentEnrollmentController _enrollmentController;
 
+  late final CreateStudentEnrollment _createEnrollment;
+
   // Inicio del intento.
   late final StudentExamAttemptRemoteDataSource _attemptRemoteDataSource;
   late final StartExamAttemptController _startAttemptController;
@@ -136,8 +138,10 @@ class _MyAppState extends State<MyApp> {
       remoteDataSource: _enrollmentRemoteDataSource,
     );
 
+    _createEnrollment = CreateStudentEnrollment(repository: repository);
+
     _enrollmentController = StudentEnrollmentController(
-      createEnrollment: CreateStudentEnrollment(repository: repository),
+      createEnrollment: _createEnrollment,
     );
   }
 
@@ -321,6 +325,7 @@ class _MyAppState extends State<MyApp> {
           return StudentAppShell(
             dashboard: dashboard,
             credentials: credentials,
+            createEnrollment: _createEnrollment,
             // Inicio del intento.
             startAttemptController: _startAttemptController,
             // Preguntas v1 y v2.
