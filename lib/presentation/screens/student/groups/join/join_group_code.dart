@@ -1,14 +1,17 @@
-/// Reglas provisionales para validar un código de grupo.
-///
-/// Estas reglas deberán sincronizarse con el contrato definitivo de la API.
+/// Reglas para validar un código de grupo.
+/// Sincronizadas con el contrato definitivo de la API
+/// (`[A-Z0-9]+`, entre 1 y 16 caracteres).
 abstract final class JoinGroupCode {
-  static const int requiredLength = 6;
+  static const int minimumLength = 1;
+  static const int maximumLength = 16;
 
-  static final RegExp _validPattern = RegExp(r'^[A-Z0-9]{6}$');
+  static final RegExp _allowedPattern = RegExp(r'^[A-Z0-9]+$');
 
   /// Normaliza el valor capturado por el alumno.
+  /// Elimina espacios para compatibilidad con la entrada manual
+  /// existente y devuelve el código en mayúsculas.
   static String normalize(String value) {
-    return value.trim().replaceAll(' ', '').toUpperCase();
+    return value.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
   }
 
   /// Devuelve un mensaje cuando el código no cumple el formato esperado.
@@ -19,11 +22,12 @@ abstract final class JoinGroupCode {
       return 'Ingresa el código del grupo.';
     }
 
-    if (normalized.length != requiredLength) {
-      return 'El código debe contener $requiredLength caracteres.';
+    if (normalized.length > maximumLength) {
+      return 'El código puede contener hasta '
+          '$maximumLength caracteres.';
     }
 
-    if (!_validPattern.hasMatch(normalized)) {
+    if (!_allowedPattern.hasMatch(normalized)) {
       return 'El código solo puede contener letras y números.';
     }
 
@@ -31,7 +35,7 @@ abstract final class JoinGroupCode {
   }
 
   /// Indica si el código tiene el formato local válido.
-  static bool isValid(String value) {
+  static bool isValid(String? value) {
     return validate(value) == null;
   }
 }

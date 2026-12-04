@@ -1,5 +1,8 @@
 import 'package:aplicador_evaluador_mobile/core/theme/app_theme.dart';
 import 'package:aplicador_evaluador_mobile/presentation/navigation/student_app_shell.dart';
+import 'package:aplicador_evaluador_mobile/domain/usecases/enrollment/create_student_enrollment.dart';
+import 'package:aplicador_evaluador_mobile/domain/entities/enrollment/student_enrollment.dart';
+import 'package:aplicador_evaluador_mobile/domain/repositories/enrollment/student_enrollment_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,6 +28,9 @@ void main() {
         home: StudentAppShell(
           dashboard: emptyStudentDashboard,
           credentials: testStudentCredentials,
+          createEnrollment: CreateStudentEnrollment(
+            repository: _FakeEnrollmentRepository(),
+          ),
           startAttemptController: dependencies.startAttemptController,
           questionsController: dependencies.questionsController,
           timedQuestionsController:
@@ -330,5 +336,25 @@ class _ShellTestDependencies {
     timedFinishAttemptController.dispose();
 
     timedDependencies.dispose();
+  }
+}
+
+class _FakeEnrollmentRepository implements StudentEnrollmentRepository {
+  @override
+  Future<StudentEnrollment> create({
+    required String groupFolio,
+    required String studentName,
+    String? accessCode,
+  }) async {
+    return StudentEnrollment(
+      studentId: 23,
+      groupId: 1,
+      subject: 'Matemáticas',
+      studentName: studentName,
+      status: 'inscrito',
+      mode: accessCode != null ? 'reingreso' : 'nuevo',
+      credentialVersion: 1,
+      accessCode: accessCode ?? 'ABCD27',
+    );
   }
 }

@@ -11,10 +11,12 @@ class StudentEnrollmentRepositoryImpl implements StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   }) {
     return remoteDataSource.create(
       groupFolio: groupFolio,
       studentName: studentName,
+      accessCode: accessCode,
     );
   }
 }

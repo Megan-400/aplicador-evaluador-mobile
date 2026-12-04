@@ -10,7 +10,16 @@ import 'student_group_qr_parser.dart';
 /// La pantalla devuelve mediante `Navigator.pop` el folio normalizado.
 /// El contenido completo del QR no se almacena ni se registra.
 class StudentGroupQrScannerScreen extends StatefulWidget {
-  const StudentGroupQrScannerScreen({super.key});
+  const StudentGroupQrScannerScreen({
+    this.parse,
+    this.title = 'Escanear código QR',
+    super.key,
+  });
+
+  /// Si es null se interpreta como folio del alumno
+  /// (comportamiento del inicio de sesión).
+  final String Function(String rawValue)? parse;
+  final String title;
 
   @override
   State<StudentGroupQrScannerScreen> createState() {
@@ -105,26 +114,24 @@ class _StudentGroupQrScannerScreenState
     }
 
     try {
-      final payload = StudentGroupQrParser.parse(rawValue);
+      final parser = widget.parse;
+      final normalizedCode = parser != null
+          ? parser(rawValue)
+          : StudentGroupQrParser.parse(rawValue).groupFolio;
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       setState(() {
         _isProcessing = true;
         _errorMessage = null;
       });
 
-      // La cámara solo se detiene después de validar
-      // correctamente el contenido.
+      // La cámara solo se detiene después de validar correctamente.
       await _scannerController.stop();
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
-      Navigator.of(context).pop(payload.groupFolio);
+      Navigator.of(context).pop(normalizedCode);
     } on FormatException catch (error) {
       _lastRejectedValue = rawValue;
       _lastRejectedAt = now;
@@ -206,7 +213,7 @@ class _StudentGroupQrScannerScreenState
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Escanear código QR'),
+        title: Text(widget.title),
         leading: IconButton(
           key: const Key('close-group-qr-scanner-button'),
           onPressed: _closeScanner,

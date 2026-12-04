@@ -16,15 +16,18 @@ import '../state/attempts/start_exam_attempt_controller.dart';
 import '../state/finish/finish_exam_attempt_controller.dart';
 import '../state/questions/exam_questions_controller.dart';
 import '../state/questions/timed_exam_questions_controller.dart';
+import '../../core/network/api_exception.dart';
+import '../../domain/usecases/enrollment/create_student_enrollment.dart';
+import '../screens/student/groups/join/join_group_code.dart';
 
 /// Contenedor principal de navegación del portal móvil del alumno.
-///
 /// [IndexedStack] conserva el estado básico de cada pantalla cuando el
 /// alumno cambia de destino.
 class StudentAppShell extends StatefulWidget {
   const StudentAppShell({
     required this.dashboard,
     required this.credentials,
+    required this.createEnrollment,
     required this.startAttemptController,
     required this.questionsController,
     required this.timedQuestionsController,
@@ -40,7 +43,7 @@ class StudentAppShell extends StatefulWidget {
 
   final StudentDashboard dashboard;
   final StudentSessionCredentials credentials;
-
+  final CreateStudentEnrollment createEnrollment;
   final StartExamAttemptController startAttemptController;
 
   /// Controlador del flujo de preguntas v1.
@@ -183,7 +186,10 @@ class _StudentAppShellState extends State<StudentAppShell> {
         onOpenExam: _openExamDetail,
       ),
       StudentGradesScreen(grades: widget.dashboard.grades),
-      StudentGroupsScreen(groups: widget.dashboard.groups),
+      StudentGroupsScreen(
+        groups: widget.dashboard.groups,
+        onSubmitJoin: _handleJoinGroup,
+      ),
     ];
 
     return Scaffold(
@@ -568,5 +574,41 @@ class _StudentAppShellState extends State<StudentAppShell> {
     Navigator.of(attemptContext).pop(true);
 
     return true;
+  }
+
+  Future<JoinGroupResult> _handleJoinGroup(String code) async {
+    try {
+      await widget.createEnrollment(
+        groupFolio: code,
+        studentName: widget.dashboard.student.name,
+        accessCode: widget.credentials.accessCode,
+      );
+
+      await widget.onRefreshDashboard();
+
+      return const JoinGroupResult(
+        status: JoinGroupResultStatus.success,
+        message: 'Te uniste al grupo exitosamente.',
+      );
+    } on ApiException catch (error) {
+      return JoinGroupResult(
+        status: _mapJoinStatus(error.type),
+        message: error.message,
+      );
+    } on FormatException catch (error) {
+      return JoinGroupResult(
+        status: JoinGroupResultStatus.invalidCode,
+        message: error.message,
+      );
+    }
+  }
+
+  JoinGroupResultStatus _mapJoinStatus(ApiFailureType type) {
+    return switch (type) {
+      ApiFailureType.invalidCredentials ||
+      ApiFailureType.validation => JoinGroupResultStatus.invalidCode,
+      ApiFailureType.groupUnavailable => JoinGroupResultStatus.expiredCode,
+      _ => JoinGroupResultStatus.connectionError,
+    };
   }
 }

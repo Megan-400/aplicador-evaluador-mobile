@@ -5,5 +5,6 @@ abstract interface class StudentEnrollmentRepository {
   Future<StudentEnrollment> create({
     required String groupFolio,
     required String studentName,
+    String? accessCode,
   });
 }

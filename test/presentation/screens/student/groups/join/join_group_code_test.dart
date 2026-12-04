@@ -3,31 +3,29 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('JoinGroupCode', () {
-    test('normaliza espacios y minúsculas', () {
+    test('normaliza eliminando espacios y aplicando mayúsculas', () {
       expect(JoinGroupCode.normalize(' ab c123 '), 'ABC123');
     });
 
-    test('rechaza un código vacío', () {
+    test('rechaza cadena vacía', () {
       expect(JoinGroupCode.validate(''), 'Ingresa el código del grupo.');
+      expect(JoinGroupCode.isValid(''), isFalse);
     });
 
-    test('rechaza una longitud diferente de seis', () {
-      expect(
-        JoinGroupCode.validate('ABC12'),
-        'El código debe contener 6 caracteres.',
-      );
+    test('acepta códigos de 1 a 16 caracteres', () {
+      expect(JoinGroupCode.validate('A'), isNull);
+      expect(JoinGroupCode.validate('ABC12'), isNull); // antes fallaba
+      expect(JoinGroupCode.validate('ABCDEFGHIJKLMNOP'), isNull);
+      expect(JoinGroupCode.isValid('ABC123'), isTrue);
+    });
+
+    test('rechaza más de 16 caracteres', () {
+      expect(JoinGroupCode.validate('ABCDEFGHIJKLMNOPQ'), isNotNull);
     });
 
     test('rechaza caracteres no alfanuméricos', () {
-      expect(
-        JoinGroupCode.validate('ABC12-'),
-        'El código solo puede contener letras y números.',
-      );
-    });
-
-    test('acepta un código alfanumérico de seis caracteres', () {
-      expect(JoinGroupCode.validate('ABC123'), isNull);
-      expect(JoinGroupCode.isValid('ABC123'), isTrue);
+      expect(JoinGroupCode.validate('ABC12-'), isNotNull);
+      expect(JoinGroupCode.validate('ABC 12!'), isNotNull);
     });
   });
 }
