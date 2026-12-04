@@ -311,6 +311,60 @@ void main() {
       expect(grade.maximumScore, 100);
       expect(grade.result, StudentGradeResult.hidden);
     });
+
+    test('interpreta escala "0-10" y muestra 8.5 / 10', () {
+      final dashboard = StudentDashboardModel.fromJson({
+        'data': {
+          'alumno': {'id': 1, 'nombre': 'Alumno de prueba', 'grupo_id': 10},
+          'grupos': <Object>[],
+          'examenes': <Object>[],
+          'entregas': [
+            {
+              'id': '1',
+              'examen': 'Examen 1',
+              'materia': 'Matemáticas',
+              'calificacion': 8.5,
+              'escala': '0-10',
+              'estado': 'aprobado',
+              'publicado_en': '2026-12-01T10:00:00Z',
+            },
+          ],
+        },
+      });
+
+      final grade = dashboard.grades.single;
+
+      expect(grade.score, 8.5);
+      expect(grade.maximumScore, 10.0);
+      expect(grade.percentage, closeTo(85.0, 0.001));
+    });
+
+    test('interpreta escala "0-100" y muestra 85 / 100', () {
+      final dashboard = StudentDashboardModel.fromJson({
+        'data': {
+          'alumno': {'id': 1, 'nombre': 'Alumno de prueba', 'grupo_id': 10},
+          'grupos': <Object>[],
+          'examenes': <Object>[],
+          'entregas': [
+            {
+              'id': '1',
+              'examen': 'Examen 1',
+              'materia': 'Matemáticas',
+              'calificacion': 16.67,
+              'escala': '0-100',
+              'estado': 'aprobado',
+              'publicado_en': '2026-12-01T10:00:00Z',
+            },
+          ],
+        },
+      });
+
+      final grade = dashboard.grades.single;
+
+      expect(grade.score, 16.67);
+      expect(grade.maximumScore, 100.0);
+      expect(grade.percentage, closeTo(16.67, 0.001));
+    });
   });
 }
 

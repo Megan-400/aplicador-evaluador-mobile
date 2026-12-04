@@ -2,6 +2,7 @@ import '../../domain/entities/student_dashboard.dart';
 import '../../domain/entities/student_exam_summary.dart';
 import '../../domain/entities/student_grade_summary.dart';
 import '../../domain/entities/student_group_summary.dart';
+import 'package:flutter/foundation.dart';
 
 /// Convierte la respuesta del dashboard a entidades de dominio.
 abstract final class StudentDashboardModel {
@@ -67,9 +68,15 @@ abstract final class StudentDashboardModel {
   }
 
   static StudentGradeSummary _grade(Map<String, dynamic> json) {
+  debugPrint(
+    'GRADE RAW | calificacion=${json['calificacion']} '
+    '(tipo: ${json['calificacion'].runtimeType}) '
+    '| escala=${json['escala']} '
+    '(tipo: ${json['escala'].runtimeType})',
+  );
     final score = _nullableDouble(json['calificacion']);
 
-    final maximumScore = _nullableDouble(json['escala']) ?? 100;
+    final maximumScore = _parseScale(json['escala']);
 
     return StudentGradeSummary(
       id: _int(json['id']).toString(),
@@ -201,4 +208,41 @@ abstract final class StudentDashboardModel {
 
     return DateTime.tryParse(value.toString());
   }
+
+    /// Interpreta la escala del examen.
+    /// El backend la envía como string (`'0-10'`, `'0-100'`). Este helper
+    /// también acepta números (retrocompatibilidad) y devuelve el máximo
+    /// como `double`.
+    static double _parseScale(Object? value) {
+      if (value == null) {
+        return 100;
+      }
+
+      if (value is num) {
+        final asDouble = value.toDouble();
+        return asDouble > 0 ? asDouble : 100;
+      }
+
+      final text = value.toString().trim();
+      if (text.isEmpty) {
+        return 100;
+      }
+
+      if (text.contains('-')) {
+        final parts = text.split('-');
+        if (parts.length == 2) {
+          final parsed = double.tryParse(parts.last.trim());
+          if (parsed != null && parsed > 0) {
+            return parsed;
+          }
+        }
+      }
+
+      final parsed = double.tryParse(text);
+      if (parsed != null && parsed > 0) {
+        return parsed;
+      }
+
+      return 100;
+    }
 }
