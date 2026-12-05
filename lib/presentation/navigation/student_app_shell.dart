@@ -242,7 +242,6 @@ class _StudentAppShellState extends State<StudentAppShell> {
               final navigator = Navigator.of(detailContext);
 
               final started = await widget.startAttemptController.start(
-                folio: widget.credentials.folio,
                 accessCode: widget.credentials.accessCode,
                 examId: examId,
               );

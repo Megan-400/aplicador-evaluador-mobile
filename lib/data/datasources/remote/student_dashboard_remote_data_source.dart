@@ -16,12 +16,46 @@ class StudentDashboardRemoteDataSource {
 
   final http.Client _client;
 
-  Future<StudentDashboard> load({
-    required String folio,
-    required String accessCode,
-  }) async {
+  Future<StudentDashboard> load({required String accessCode}) async {
     try {
-      final response = await _client
+      final normalizedCode = accessCode.trim().toUpperCase();
+
+      final loginResponse = await _client
+          .post(
+            Uri.parse('${ApiConfig.baseUrl}/student/login'),
+            headers: const {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'codigo_acceso': normalizedCode}),
+          )
+          .timeout(ApiConfig.timeout);
+
+      final loginBody = _decodeBody(loginResponse.body);
+
+      if (loginResponse.statusCode != 200) {
+        throw _exceptionFor(loginResponse.statusCode, loginBody);
+      }
+
+      final loginData = loginBody['data'];
+      if (loginData is! Map) {
+        throw const ApiException(
+          type: ApiFailureType.invalidResponse,
+          message: 'La respuesta del login no contiene los datos del alumno.',
+        );
+      }
+
+      final folioCodigo = loginData['folio_codigo']?.toString().trim();
+      if (folioCodigo == null || folioCodigo.isEmpty) {
+        throw const ApiException(
+          type: ApiFailureType.invalidResponse,
+          message:
+              'El servidor no devolvió el folio del alumno. '
+              'Contacta a tu docente.',
+        );
+      }
+
+      final dashboardResponse = await _client
           .post(
             Uri.parse('${ApiConfig.baseUrl}/student/dashboard'),
             headers: const {
@@ -29,41 +63,36 @@ class StudentDashboardRemoteDataSource {
               'Content-Type': 'application/json',
             },
             body: jsonEncode({
-              'folio_codigo': folio,
-              'codigo_acceso': accessCode,
+              'folio_codigo': folioCodigo,
+              'codigo_acceso': normalizedCode,
             }),
           )
           .timeout(ApiConfig.timeout);
 
-      final body = _decodeBody(response.body);
+      final dashboardBody = _decodeBody(dashboardResponse.body);
 
-      if (response.statusCode == 200) {
-        return StudentDashboardModel.fromJson(body);
+      if (dashboardResponse.statusCode == 200) {
+        return StudentDashboardModel.fromJson(dashboardBody);
       }
 
-      throw _exceptionFor(response.statusCode, body);
+      throw _exceptionFor(dashboardResponse.statusCode, dashboardBody);
     } on ApiException {
       rethrow;
     } on TimeoutException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message:
-            'El servicio tardó demasiado en responder. '
-            'Inténtalo nuevamente.',
+        message: 'El servicio tardó demasiado en responder.',
       );
     } on SocketException {
       throw const ApiException(
         type: ApiFailureType.connection,
-        message:
-            'No fue posible conectarse. '
-            'Revisa tu conexión.',
+        message: 'No fue posible cargar tus datos. Revisa tu conexión.',
       );
     } on FormatException catch (error) {
       throw ApiException(
         type: ApiFailureType.invalidResponse,
         message: error.message.isEmpty
-            ? 'La respuesta del servicio no tiene '
-                  'un formato válido.'
+            ? 'La respuesta del portal no tiene un formato válido.'
             : error.message,
       );
     } on http.ClientException {

@@ -22,11 +22,7 @@ class StartExamAttemptController extends ChangeNotifier {
 
   bool get isLoading => _status == StartExamAttemptStatus.loading;
 
-  Future<bool> start({
-    required String folio,
-    required String accessCode,
-    required int examId,
-  }) async {
+  Future<bool> start({required String accessCode, required int examId}) async {
     if (isLoading) {
       return false;
     }
@@ -37,11 +33,7 @@ class StartExamAttemptController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _attempt = await startAttempt(
-        folio: folio,
-        accessCode: accessCode,
-        examId: examId,
-      );
+      _attempt = await startAttempt(accessCode: accessCode, examId: examId);
 
       _status = StartExamAttemptStatus.success;
       notifyListeners();
