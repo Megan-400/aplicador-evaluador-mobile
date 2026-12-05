@@ -1,4 +1,5 @@
 import '../../../domain/entities/teacher/group.dart';
+import '../../../domain/entities/teacher/student.dart';
 import '../../../domain/repositories/teacher/groups_repository.dart';
 import '../../datasources/remote/teacher/groups_remote_data_source.dart';
 
@@ -14,7 +15,12 @@ class GroupsRepositoryImpl implements GroupsRepository {
   @override
   Future<List<Group>> getGroups() async {
     final token = await accessTokenProvider?.call();
-    final groups = await _remote.fetchGroups(accessToken: token);
-    return groups;
+    return _remote.fetchGroups(accessToken: token);
+  }
+
+  @override
+  Future<List<Student>> getStudents(int groupId) async {
+    final token = await accessTokenProvider?.call();
+    return _remote.fetchStudents(groupId: groupId, accessToken: token);
   }
 }

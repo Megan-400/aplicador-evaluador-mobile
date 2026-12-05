@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../../../core/network/api_config.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../models/teacher/group_model.dart';
+import '../../../models/teacher/student_model.dart';
 
 class GroupsRemoteDataSource {
   GroupsRemoteDataSource({http.Client? client})
@@ -98,6 +99,63 @@ class GroupsRemoteDataSource {
             message ?? 'No se pudieron cargar los grupos. Inténtalo de nuevo.',
       ),
     };
+  }
+
+  Future<List<StudentModel>> fetchStudents({
+    required int groupId,
+    String? accessToken,
+  }) async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse('${ApiConfig.baseUrl}/teacher/groups/$groupId/students'),
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken != null) 'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(ApiConfig.timeout);
+
+      final body = _decodeBody(response.body);
+
+      if (response.statusCode == 200) {
+        final data = body['data'];
+        if (data is! List) {
+          throw const FormatException(
+            'La lista de alumnos no tiene un formato válido.',
+          );
+        }
+        return data
+            .map((item) => StudentModel.fromJson(item as Map<String, dynamic>))
+            .toList();
+      }
+
+      throw _exceptionFor(response.statusCode, body);
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const ApiException(
+        type: ApiFailureType.connection,
+        message: 'El servicio tardó demasiado en responder.',
+      );
+    } on SocketException {
+      throw const ApiException(
+        type: ApiFailureType.connection,
+        message: 'No fue posible conectarse. Revisa tu conexión.',
+      );
+    } on FormatException catch (error) {
+      throw ApiException(
+        type: ApiFailureType.invalidResponse,
+        message: error.message.isEmpty
+            ? 'La respuesta de alumnos no tiene un formato válido.'
+            : error.message,
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        type: ApiFailureType.connection,
+        message: 'No fue posible comunicarse con el servicio.',
+      );
+    }
   }
 
   void close() => _client.close();
