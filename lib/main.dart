@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
 
 import 'presentation/screens/role_selection_screen.dart';
-import 'presentation/screens/teacher/teacher_coming_soon_screen.dart';
 
 import 'data/datasources/remote/student_dashboard_remote_data_source.dart';
 import 'data/repositories/student_dashboard_repository_impl.dart';
@@ -48,6 +47,9 @@ import 'data/repositories/finish/student_finish_attempt_repository_impl.dart';
 import 'domain/usecases/finish/finish_student_exam_attempt.dart';
 import 'presentation/state/finish/finish_exam_attempt_controller.dart';
 
+import 'presentation/navigation/teacher_root.dart';
+import 'domain/repositories/teacher/auth_repository.dart';
+
 import 'presentation/navigation/student_app_shell.dart';
 
 void main() {
@@ -55,7 +57,9 @@ void main() {
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({this.teacherAuthRepository, super.key});
+
+  final AuthRepository? teacherAuthRepository;
 
   @override
   State<MyApp> createState() {
@@ -332,7 +336,9 @@ class _MyAppState extends State<MyApp> {
               onTeacherTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const TeacherComingSoonScreen(),
+                    builder: (_) => TeacherRoot(
+                      authRepository: widget.teacherAuthRepository,
+                    ),
                   ),
                 );
               },
