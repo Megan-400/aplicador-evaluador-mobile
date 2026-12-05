@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
 
+import 'presentation/screens/role_selection_screen.dart';
+import 'presentation/screens/teacher/teacher_coming_soon_screen.dart';
+
 import 'data/datasources/remote/student_dashboard_remote_data_source.dart';
 import 'data/repositories/student_dashboard_repository_impl.dart';
 import 'domain/usecases/load_student_dashboard.dart';
@@ -312,13 +315,27 @@ class _MyAppState extends State<MyApp> {
         animation: _controller,
         builder: (context, _) {
           final dashboard = _controller.dashboard;
-
           final credentials = _controller.credentials;
 
           if (dashboard == null || credentials == null) {
-            return StudentAccessScreen(
-              controller: _controller,
-              enrollmentController: _enrollmentController,
+            return RoleSelectionScreen(
+              onStudentTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => StudentAccessScreen(
+                      controller: _controller,
+                      enrollmentController: _enrollmentController,
+                    ),
+                  ),
+                );
+              },
+              onTeacherTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TeacherComingSoonScreen(),
+                  ),
+                );
+              },
             );
           }
 
