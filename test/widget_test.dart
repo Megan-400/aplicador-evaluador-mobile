@@ -3,25 +3,55 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('inicia en el acceso del alumno', (tester) async {
+  testWidgets('inicia en la selección de perfil', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Portal del estudiante'), findsOneWidget);
-    expect(find.text('Bienvenido a BigBitByte'), findsOneWidget);
+    expect(find.text('Portal BigBitByte'), findsOneWidget);
+    expect(find.text('Selecciona tu perfil'), findsOneWidget);
     expect(
-      find.text('Un solo PIN para todos tus grupos y resultados.'),
+      find.text('Elige cómo quieres ingresar a BigBitByte.'),
       findsOneWidget,
     );
 
-    expect(find.byKey(const Key('student-access-code-field')), findsOneWidget);
-    expect(find.byKey(const Key('student-access-button')), findsOneWidget);
-    expect(
-      find.byKey(const Key('student-access-new-user-button')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('role-card-teacher')), findsOneWidget);
+    expect(find.byKey(const Key('role-card-student')), findsOneWidget);
+    expect(find.text('Docente'), findsOneWidget);
+    expect(find.text('Alumno'), findsOneWidget);
 
-    expect(find.text('Folio del grupo'), findsNothing);
-    expect(find.text('Continuar'), findsNothing);
+    // La pantalla de acceso PIN ya no es el home.
+    expect(
+      find.byKey(const Key('student-access-code-field')),
+      findsNothing,
+    );
   });
+
+  testWidgets(
+    'el botón Docente abre el placeholder del módulo docente',
+    (tester) async {
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('role-card-teacher')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Próximamente'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'el botón Alumno abre la pantalla de acceso PIN',
+    (tester) async {
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('role-card-student')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('student-access-code-field')),
+        findsOneWidget,
+      );
+    },
+  );
 }

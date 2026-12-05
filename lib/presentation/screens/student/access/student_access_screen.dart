@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../widgets/shared/access_background.dart';
+import '../../../widgets/shared/access_error_message.dart';
+import '../../../widgets/shared/access_separator.dart';
+import '../../../widgets/shared/brand_logo.dart';
+import '../../../widgets/shared/card_footer.dart';
+import '../../../widgets/shared/eyebrow.dart';
+import '../../../widgets/shared/site_header.dart';
+import '../../../widgets/shared/tagline.dart';
 import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../state/enrollment/student_enrollment_controller.dart';
 import '../../../state/student_dashboard_controller.dart';
@@ -82,16 +89,20 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
       accessCode: StudentAccessCode.normalize(_accessCodeController.text),
     );
 
-    _accessCodeController.clear();
+        _accessCodeController.clear();
 
-    if (mounted) {
-      setState(() => _isAccessCodeValid = false);
-    }
+        if (mounted) {
+          setState(() => _isAccessCodeValid = false);
+        }
 
-    // Si el login falla, el error aparece en la UI vía
-    // controller.errorMessage. Si tiene éxito, el AnimatedBuilder
-    // del main reemplaza esta pantalla por el shell.
-    if (!success) return;
+        if (!success || !mounted) return;
+
+        // Si la pantalla se abrió como ruta (RoleSelectionScreen), cerrarla
+        // para revelar el shell que el AnimatedBuilder de main.dart ya construyó.
+        final navigator = Navigator.of(context);
+        if (navigator.canPop()) {
+          navigator.pop();
+        }
   }
 
   Future<void> _startNewEnrollment() async {
@@ -141,11 +152,11 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: _AccessBackground()),
+          const Positioned.fill(child: AccessBackground()),
           SafeArea(
             child: Column(
               children: [
-                const _AccessSiteHeader(),
+                const SiteHeader(roleLabel: 'Portal del estudiante'),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
@@ -157,7 +168,7 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
                         constraints: const BoxConstraints(maxWidth: 480),
                         child: Column(
                           children: [
-                            const _AccessEyebrow(),
+                            const Eyebrow(),
                             const SizedBox(height: AppSpacing.md),
                             Card(
                               clipBehavior: Clip.antiAlias,
@@ -170,12 +181,12 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
                                     ),
                                     child: _buildAccessForm(theme),
                                   ),
-                                  const _AccessCardFooter(),
+                                  const CardFooter(text: '◇ Un espacio seguro para aprender y crear.'),
                                 ],
                               ),
                             ),
                             const SizedBox(height: AppSpacing.lg),
-                            const _AccessTagline(),
+                            const Tagline(),
                           ],
                         ),
                       ),
@@ -199,7 +210,7 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _AccessBrandLogo(),
+          const BrandLogo(),
           const SizedBox(height: AppSpacing.md),
           Text(
             'Bienvenido a BigBitByte',
@@ -256,7 +267,7 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
           ),
           if (widget.controller.errorMessage != null) ...[
             const SizedBox(height: AppSpacing.md),
-            _AccessErrorMessage(message: widget.controller.errorMessage!),
+            AccessErrorMessage(message: widget.controller.errorMessage!),
           ],
           const SizedBox(height: AppSpacing.lg),
           ElevatedButton(
@@ -284,7 +295,7 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.lg),
-          const _AccessSeparator(label: '¿Primera vez?'),
+          const AccessSeparator(label: '¿Primera vez?'),
           const SizedBox(height: AppSpacing.md),
           OutlinedButton.icon(
             key: const Key('student-access-new-user-button'),
@@ -432,242 +443,6 @@ class _NewUserFolioDialogState extends State<_NewUserFolioDialog> {
   }
 }
 
-class _AccessBackground extends StatelessWidget {
-  const _AccessBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          stops: const [0, 0.48, 1],
-          colors: [
-            isDark ? const Color(0xFF0C1523) : colors.primaryContainer,
-            theme.scaffoldBackgroundColor,
-            isDark ? const Color(0xFF101C2C) : colors.surface,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AccessSiteHeader extends StatelessWidget {
-  const _AccessSiteHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.mobileHorizontal,
-        vertical: AppSpacing.md,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final showPortalLabel = constraints.maxWidth >= 340;
-
-          return Row(
-            children: [
-              SizedBox(
-                width: AppDimensions.minimumTouchTarget,
-                height: AppDimensions.minimumTouchTarget,
-                child: Image.asset(
-                  'assets/images/branding/logo.png',
-                  fit: BoxFit.contain,
-                  semanticLabel: 'Logotipo de BigBitByte',
-                  errorBuilder: (context, error, stackTrace) {
-                    return Icon(
-                      Icons.school_outlined,
-                      color: colors.primary,
-                      size: AppDimensions.iconLarge,
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      const TextSpan(text: 'BigBit'),
-                      TextSpan(
-                        text: 'Byte.',
-                        style: TextStyle(color: colors.primary),
-                      ),
-                    ],
-                  ),
-                  style: theme.textTheme.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (showPortalLabel) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadii.circular),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.circle, size: 8, color: colors.primary),
-                      const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        'Portal del estudiante',
-                        style: theme.textTheme.labelSmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _AccessEyebrow extends StatelessWidget {
-  const _AccessEyebrow();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(width: 24, height: 2, color: colors.primary),
-        const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: Text(
-            'TU SIGUIENTE GRAN IDEA EMPIEZA AQUÍ',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colors.primary,
-              letterSpacing: 1,
-              fontWeight: FontWeight.w700,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AccessBrandLogo extends StatelessWidget {
-  const _AccessBrandLogo();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Center(
-      child: Container(
-        width: AppDimensions.accessLogoSize,
-        height: AppDimensions.accessLogoSize,
-        padding: const EdgeInsets.all(AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: colors.primaryContainer,
-          borderRadius: BorderRadius.circular(AppRadii.dialog),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.20)),
-        ),
-        child: Image.asset(
-          'assets/images/branding/logo.png',
-          fit: BoxFit.contain,
-          semanticLabel: 'Logotipo de BigBitByte',
-          errorBuilder: (context, error, stackTrace) {
-            return Icon(
-              Icons.school_outlined,
-              color: colors.primary,
-              size: AppDimensions.iconLarge,
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _AccessSeparator extends StatelessWidget {
-  const _AccessSeparator({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Row(
-      children: [
-        Expanded(child: Divider(color: colors.outlineVariant)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          child: Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ),
-        Expanded(child: Divider(color: colors.outlineVariant)),
-      ],
-    );
-  }
-}
-
-class _AccessCardFooter extends StatelessWidget {
-  const _AccessCardFooter();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      color: Theme.of(context).colorScheme.primaryContainer,
-      child: Text(
-        '◇  Un espacio seguro para aprender y crear.',
-        style: Theme.of(context).textTheme.bodySmall,
-        textAlign: TextAlign.center,
-      ),
-    );
-  }
-}
-
-class _AccessTagline extends StatelessWidget {
-  const _AccessTagline();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: [
-          const TextSpan(text: 'Pequeños pasos. '),
-          TextSpan(
-            text: 'Grandes posibilidades.',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-        ],
-      ),
-      style: Theme.of(context).textTheme.bodyMedium,
-      textAlign: TextAlign.center,
-    );
-  }
-}
-
 class _AccessSiteFooter extends StatelessWidget {
   const _AccessSiteFooter();
 
@@ -679,45 +454,6 @@ class _AccessSiteFooter extends StatelessWidget {
         '© 2026 BigBitByte · Aprender. Crear. Crecer.',
         style: Theme.of(context).textTheme.bodySmall,
         textAlign: TextAlign.center,
-      ),
-    );
-  }
-}
-
-class _AccessErrorMessage extends StatelessWidget {
-  const _AccessErrorMessage({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: colors.error.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          border: Border.all(color: colors.error.withValues(alpha: 0.35)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.error_outline, color: colors.error),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                message,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.error,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
