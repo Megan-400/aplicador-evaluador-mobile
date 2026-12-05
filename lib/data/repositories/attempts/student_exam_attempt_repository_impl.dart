@@ -9,14 +9,9 @@ class StudentExamAttemptRepositoryImpl implements StudentExamAttemptRepository {
 
   @override
   Future<StudentExamAttempt> start({
-    required String folio,
     required String accessCode,
     required int examId,
   }) {
-    return remoteDataSource.start(
-      folio: folio,
-      accessCode: accessCode,
-      examId: examId,
-    );
+    return remoteDataSource.start(accessCode: accessCode, examId: examId);
   }
 }

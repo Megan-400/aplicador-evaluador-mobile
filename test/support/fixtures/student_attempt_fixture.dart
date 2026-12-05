@@ -17,10 +17,7 @@ import 'package:aplicador_evaluador_mobile/domain/repositories/finish/student_fi
 import 'package:aplicador_evaluador_mobile/domain/usecases/finish/finish_student_exam_attempt.dart';
 import 'package:aplicador_evaluador_mobile/presentation/state/finish/finish_exam_attempt_controller.dart';
 
-const testStudentCredentials = StudentSessionCredentials(
-  folio: 'FOLIO123',
-  accessCode: 'ABCD27',
-);
+const testStudentCredentials = StudentSessionCredentials(accessCode: 'ABCD27');
 
 StartExamAttemptController buildTestStartAttemptController() {
   return StartExamAttemptController(
@@ -31,7 +28,6 @@ StartExamAttemptController buildTestStartAttemptController() {
 class _TestAttemptRepository implements StudentExamAttemptRepository {
   @override
   Future<StudentExamAttempt> start({
-    required String folio,
     required String accessCode,
     required int examId,
   }) {
