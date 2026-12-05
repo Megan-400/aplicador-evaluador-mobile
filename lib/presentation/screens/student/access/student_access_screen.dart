@@ -89,20 +89,20 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
       accessCode: StudentAccessCode.normalize(_accessCodeController.text),
     );
 
-        _accessCodeController.clear();
+    _accessCodeController.clear();
 
-        if (mounted) {
-          setState(() => _isAccessCodeValid = false);
-        }
+    if (mounted) {
+      setState(() => _isAccessCodeValid = false);
+    }
 
-        if (!success || !mounted) return;
+    if (!success || !mounted) return;
 
-        // Si la pantalla se abrió como ruta (RoleSelectionScreen), cerrarla
-        // para revelar el shell que el AnimatedBuilder de main.dart ya construyó.
-        final navigator = Navigator.of(context);
-        if (navigator.canPop()) {
-          navigator.pop();
-        }
+    // Si la pantalla se abrió como ruta (RoleSelectionScreen), cerrarla
+    // para revelar el shell que el AnimatedBuilder de main.dart ya construyó.
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    }
   }
 
   Future<void> _startNewEnrollment() async {
@@ -181,7 +181,9 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
                                     ),
                                     child: _buildAccessForm(theme),
                                   ),
-                                  const CardFooter(text: '◇ Un espacio seguro para aprender y crear.'),
+                                  const CardFooter(
+                                    text: '◇ Un espacio seguro para aprender y crear.',
+                                  ),
                                 ],
                               ),
                             ),

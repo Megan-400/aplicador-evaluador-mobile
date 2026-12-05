@@ -23,10 +23,7 @@ class TeacherComingSoonScreen extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(height: 16),
-              Text(
-                'Próximamente',
-                style: theme.textTheme.headlineSmall,
-              ),
+              Text('Próximamente', style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),
               Text(
                 'El acceso del docente estará disponible en una '
