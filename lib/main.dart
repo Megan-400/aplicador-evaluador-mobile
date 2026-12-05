@@ -49,6 +49,9 @@ import 'presentation/state/finish/finish_exam_attempt_controller.dart';
 
 import 'presentation/navigation/teacher_root.dart';
 import 'domain/repositories/teacher/auth_repository.dart';
+import 'domain/repositories/teacher/exams_repository.dart';
+import 'domain/repositories/teacher/groups_repository.dart';
+import 'domain/usecases/teacher/get_teacher_summary.dart';
 
 import 'presentation/navigation/student_app_shell.dart';
 
@@ -57,9 +60,18 @@ void main() {
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({this.teacherAuthRepository, super.key});
+  const MyApp({
+    this.teacherAuthRepository,
+    this.teacherGroupsRepository,
+    this.teacherExamsRepository,
+    this.teacherSummary,
+    super.key,
+  });
 
   final AuthRepository? teacherAuthRepository;
+  final GroupsRepository? teacherGroupsRepository;
+  final ExamsRepository? teacherExamsRepository;
+  final GetTeacherSummary? teacherSummary;
 
   @override
   State<MyApp> createState() {
@@ -338,6 +350,9 @@ class _MyAppState extends State<MyApp> {
                   MaterialPageRoute<void>(
                     builder: (_) => TeacherRoot(
                       authRepository: widget.teacherAuthRepository,
+                      groupsRepository: widget.teacherGroupsRepository,
+                      examsRepository: widget.teacherExamsRepository,
+                      getTeacherSummary: widget.teacherSummary,
                     ),
                   ),
                 );
