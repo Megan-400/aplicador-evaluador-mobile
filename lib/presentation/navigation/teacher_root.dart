@@ -1,14 +1,29 @@
 import 'package:flutter/material.dart';
 
 import '../../data/repositories/teacher/auth_repository_impl.dart';
+import '../../data/repositories/teacher/exams_repository_impl.dart';
+import '../../data/repositories/teacher/groups_repository_impl.dart';
 import '../../domain/entities/teacher/auth_session.dart';
 import '../../domain/repositories/teacher/auth_repository.dart';
+import '../../domain/repositories/teacher/exams_repository.dart';
+import '../../domain/repositories/teacher/groups_repository.dart';
+import '../../domain/usecases/teacher/get_teacher_summary.dart';
 import '../screens/teacher/auth/teacher_login_screen.dart';
+import 'teacher_app_shell.dart';
 
 class TeacherRoot extends StatefulWidget {
-  const TeacherRoot({this.authRepository, super.key});
+  const TeacherRoot({
+    this.authRepository,
+    this.groupsRepository,
+    this.examsRepository,
+    this.getTeacherSummary,
+    super.key,
+  });
 
   final AuthRepository? authRepository;
+  final GroupsRepository? groupsRepository;
+  final ExamsRepository? examsRepository;
+  final GetTeacherSummary? getTeacherSummary;
 
   @override
   State<TeacherRoot> createState() => _TeacherRootState();
@@ -16,6 +31,8 @@ class TeacherRoot extends StatefulWidget {
 
 class _TeacherRootState extends State<TeacherRoot> {
   late final AuthRepository _authRepository;
+  late final GetTeacherSummary _getTeacherSummary;
+
   AuthSession? _session;
   bool _loading = true;
 
@@ -23,6 +40,22 @@ class _TeacherRootState extends State<TeacherRoot> {
   void initState() {
     super.initState();
     _authRepository = widget.authRepository ?? AuthRepositoryImpl();
+
+    final groups =
+        widget.groupsRepository ??
+        GroupsRepositoryImpl(
+          accessTokenProvider: _authRepository.readAccessToken,
+        );
+    final exams =
+        widget.examsRepository ??
+        ExamsRepositoryImpl(
+          accessTokenProvider: _authRepository.readAccessToken,
+        );
+
+    _getTeacherSummary =
+        widget.getTeacherSummary ??
+        GetTeacherSummary(groupsRepository: groups, examsRepository: exams);
+
     _restoreSession();
   }
 
@@ -33,7 +66,6 @@ class _TeacherRootState extends State<TeacherRoot> {
     } catch (_) {
       session = null;
     }
-
     if (!mounted) return;
     setState(() {
       _session = session;
@@ -66,65 +98,10 @@ class _TeacherRootState extends State<TeacherRoot> {
       );
     }
 
-    return _TeacherPlaceholder(
-      teacherName: session.teacher.name,
+    return TeacherAppShell(
+      teacher: session.teacher,
+      getTeacherSummary: _getTeacherSummary,
       onLogout: _onLogout,
-    );
-  }
-}
-
-/// Placeholder hasta HU-MOV-020 (panel del docente).
-class _TeacherPlaceholder extends StatelessWidget {
-  const _TeacherPlaceholder({
-    required this.teacherName,
-    required this.onLogout,
-  });
-
-  final String teacherName;
-  final Future<void> Function() onLogout;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Portal del docente'),
-        actions: [
-          IconButton(
-            tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
-            onPressed: onLogout,
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.check_circle_outline,
-                size: 64,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                '¡Bienvenido, $teacherName!',
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Tu panel estará disponible en una próxima actualización.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

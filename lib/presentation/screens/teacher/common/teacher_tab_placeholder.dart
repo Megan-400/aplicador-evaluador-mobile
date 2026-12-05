@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// Placeholder del módulo docente.
-/// Se reemplaza por el login real en MOV-DOC-02.
-class TeacherComingSoonScreen extends StatelessWidget {
-  const TeacherComingSoonScreen({super.key});
+/// Placeholder de las pestañas que se implementan en HU-MOV-021.
+class TeacherTabPlaceholder extends StatelessWidget {
+  const TeacherTabPlaceholder({required this.title, super.key});
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Portal del docente')),
+      appBar: AppBar(title: Text(title)),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -18,7 +19,7 @@ class TeacherComingSoonScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.engineering_outlined,
+                Icons.construction_outlined,
                 size: 64,
                 color: theme.colorScheme.primary,
               ),
@@ -26,8 +27,7 @@ class TeacherComingSoonScreen extends StatelessWidget {
               Text('Próximamente', style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),
               Text(
-                'El acceso del docente estará disponible en una '
-                'próxima actualización.',
+                '$title estará disponible en la próxima actualización.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
