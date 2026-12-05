@@ -1,20 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/teacher/teacher.dart';
+import '../../domain/repositories/teacher/exams_repository.dart';
+import '../../domain/repositories/teacher/groups_repository.dart';
+import '../../domain/repositories/teacher/results_repository.dart';
 import '../../domain/usecases/teacher/get_teacher_summary.dart';
-import '../screens/teacher/common/teacher_tab_placeholder.dart';
+import '../screens/teacher/exams/teacher_exams_screen.dart';
+import '../screens/teacher/groups/teacher_groups_screen.dart';
 import '../screens/teacher/home/teacher_home_screen.dart';
+import '../screens/teacher/results/teacher_results_screen.dart';
 
-/// Contenedor principal de navegación del docente.
 class TeacherAppShell extends StatefulWidget {
   const TeacherAppShell({
     required this.teacher,
+    required this.groupsRepository,
+    required this.examsRepository,
+    required this.resultsRepository,
     required this.getTeacherSummary,
     required this.onLogout,
     super.key,
   });
 
   final Teacher teacher;
+  final GroupsRepository groupsRepository;
+  final ExamsRepository examsRepository;
+  final ResultsRepository resultsRepository;
   final GetTeacherSummary getTeacherSummary;
   final Future<void> Function() onLogout;
 
@@ -39,9 +49,16 @@ class _TeacherAppShellState extends State<TeacherAppShell> {
         onOpenTab: _selectDestination,
         onLogout: widget.onLogout,
       ),
-      const TeacherTabPlaceholder(title: 'Grupos'),
-      const TeacherTabPlaceholder(title: 'Exámenes'),
-      const TeacherTabPlaceholder(title: 'Resultados'),
+      TeacherGroupsScreen(repository: widget.groupsRepository),
+      TeacherExamsScreen(
+        examsRepository: widget.examsRepository,
+        groupsRepository: widget.groupsRepository,
+      ),
+      TeacherResultsScreen(
+        examsRepository: widget.examsRepository,
+        groupsRepository: widget.groupsRepository,
+        resultsRepository: widget.resultsRepository,
+      ),
     ];
 
     return Scaffold(

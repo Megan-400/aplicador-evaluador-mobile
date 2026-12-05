@@ -52,6 +52,7 @@ import 'domain/repositories/teacher/auth_repository.dart';
 import 'domain/repositories/teacher/exams_repository.dart';
 import 'domain/repositories/teacher/groups_repository.dart';
 import 'domain/usecases/teacher/get_teacher_summary.dart';
+import 'domain/repositories/teacher/results_repository.dart';
 
 import 'presentation/navigation/student_app_shell.dart';
 
@@ -64,6 +65,7 @@ class MyApp extends StatefulWidget {
     this.teacherAuthRepository,
     this.teacherGroupsRepository,
     this.teacherExamsRepository,
+    this.teacherResultsRepository,
     this.teacherSummary,
     super.key,
   });
@@ -71,12 +73,11 @@ class MyApp extends StatefulWidget {
   final AuthRepository? teacherAuthRepository;
   final GroupsRepository? teacherGroupsRepository;
   final ExamsRepository? teacherExamsRepository;
+  final ResultsRepository? teacherResultsRepository;
   final GetTeacherSummary? teacherSummary;
 
   @override
-  State<MyApp> createState() {
-    return _MyAppState();
-  }
+  State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
@@ -352,6 +353,7 @@ class _MyAppState extends State<MyApp> {
                       authRepository: widget.teacherAuthRepository,
                       groupsRepository: widget.teacherGroupsRepository,
                       examsRepository: widget.teacherExamsRepository,
+                      resultsRepository: widget.teacherResultsRepository,
                       getTeacherSummary: widget.teacherSummary,
                     ),
                   ),

@@ -1,7 +1,11 @@
+import 'package:aplicador_evaluador_mobile/domain/entities/teacher/attempt_result.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/teacher/exam.dart';
+import 'package:aplicador_evaluador_mobile/domain/entities/teacher/exam_results.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/teacher/group.dart';
+import 'package:aplicador_evaluador_mobile/domain/entities/teacher/student.dart';
 import 'package:aplicador_evaluador_mobile/domain/repositories/teacher/exams_repository.dart';
 import 'package:aplicador_evaluador_mobile/domain/repositories/teacher/groups_repository.dart';
+import 'package:aplicador_evaluador_mobile/domain/repositories/teacher/results_repository.dart';
 import 'package:aplicador_evaluador_mobile/domain/usecases/teacher/get_teacher_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +15,9 @@ class _FakeGroups implements GroupsRepository {
 
   @override
   Future<List<Group>> getGroups() async => _groups;
+
+  @override
+  Future<List<Student>> getStudents(int groupId) async => const [];
 }
 
 class _FakeExams implements ExamsRepository {
@@ -19,6 +26,36 @@ class _FakeExams implements ExamsRepository {
 
   @override
   Future<List<Exam>> getExams({int? groupId}) async => _exams;
+}
+
+class _FakeResults implements ResultsRepository {
+  _FakeResults({this.awaitingPerExam = const {}});
+
+  /// Mapa examId → awaitingGrading para cada examen.
+  final Map<int, int> awaitingPerExam;
+
+  @override
+  Future<ExamResults> getExamResults(int examId) async {
+    final pendientes = awaitingPerExam[examId] ?? 0;
+    return ExamResults(
+      examId: examId,
+      examName: 'X',
+      scale: '0-10',
+      attempts: [
+        for (var i = 0; i < pendientes; i++)
+          const AttemptResult(
+            attemptId: 0,
+            studentId: 0,
+            studentName: '',
+            status: 'finalizado',
+            gradedQuestions: 0,
+            totalQuestions: 5,
+            grade: null,
+            isComplete: false,
+          ),
+      ],
+    );
+  }
 }
 
 void main() {
@@ -72,6 +109,7 @@ void main() {
     final useCase = GetTeacherSummary(
       groupsRepository: _FakeGroups(groups),
       examsRepository: _FakeExams(exams),
+      resultsRepository: _FakeResults(awaitingPerExam: {10: 2, 12: 1}),
     );
 
     final summary = await useCase();
@@ -81,7 +119,7 @@ void main() {
     expect(summary.draftExams, 1);
     expect(summary.publishedExams, 1);
     expect(summary.closedExams, 1);
-    expect(summary.awaitingGrading, isNull); // pendiente HU-MOV-021
+    expect(summary.awaitingGrading, 3); // 2 + 1
     expect(summary.nextClosingExam?.name, 'POO EXAM');
     expect(summary.nextClosingSubject, 'POO');
   });
@@ -92,11 +130,13 @@ void main() {
         const Group(id: 1, subject: 'X', folio: 'A', isActive: true),
       ]),
       examsRepository: _FakeExams([]),
+      resultsRepository: _FakeResults(),
     );
 
     final summary = await useCase();
 
     expect(summary.nextClosingExam, isNull);
     expect(summary.nextClosingSubject, isNull);
+    expect(summary.awaitingGrading, 0);
   });
 }
