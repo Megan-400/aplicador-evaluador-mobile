@@ -1,10 +1,14 @@
 import 'package:aplicador_evaluador_mobile/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/teacher/auth_session.dart';
 import 'package:aplicador_evaluador_mobile/domain/repositories/teacher/auth_repository.dart';
 
 void main() {
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+  });
   testWidgets('inicia en la selección de perfil', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
@@ -46,6 +50,24 @@ void main() {
     expect(find.byKey(const Key('teacher-email-field')), findsOneWidget);
     expect(find.text('Portal del docente'), findsWidgets);
   });
+
+  testWidgets(
+    'al tocar Alumno desde role selector, se abre el login del alumno',
+    (tester) async {
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('role-card-student')));
+      await tester.pump();
+      // _clearTeacherSession() es async, esperamos dos frames.
+      await tester.pump();
+
+      expect(
+        find.byKey(const Key('student-access-code-field')),
+        findsOneWidget,
+      );
+    },
+  );
 }
 
 class _FakeEmptyAuthRepository implements AuthRepository {

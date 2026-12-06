@@ -113,13 +113,16 @@ class _TeacherRootState extends State<TeacherRoot> {
       );
     }
 
-    return TeacherAppShell(
-      teacher: session.teacher,
-      groupsRepository: _groupsRepository,
-      examsRepository: _examsRepository,
-      resultsRepository: _resultsRepository,
-      getTeacherSummary: _getTeacherSummary,
-      onLogout: _onLogout,
+    return PopScope(
+      canPop: false,
+      child: TeacherAppShell(
+        teacher: session.teacher,
+        groupsRepository: _groupsRepository,
+        examsRepository: _examsRepository,
+        resultsRepository: _resultsRepository,
+        getTeacherSummary: _getTeacherSummary,
+        onLogout: _onLogout,
+      ),
     );
   }
 }
