@@ -79,7 +79,10 @@ class _TeacherResultsScreenState extends State<TeacherResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Resultados')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: const Text('Resultados'),
+      ),
       body: SafeArea(child: _construirContenido()),
     );
   }

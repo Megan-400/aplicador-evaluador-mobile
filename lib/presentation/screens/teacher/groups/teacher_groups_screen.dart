@@ -73,7 +73,10 @@ class _TeacherGroupsScreenState extends State<TeacherGroupsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Grupos')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: const Text('Grupos'),
+      ),
       body: SafeArea(child: _construirContenido()),
     );
   }
