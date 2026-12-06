@@ -68,8 +68,8 @@ abstract final class StudentDashboardModel {
 
   static StudentGradeSummary _grade(Map<String, dynamic> json) {
     final score = _nullableDouble(json['calificacion']);
-
-    final maximumScore = _nullableDouble(json['escala']) ?? 100;
+    final maximumScore = _parseScale(json['escala']);
+    final estado = _string(json['estado']);
 
     return StudentGradeSummary(
       id: _int(json['id']).toString(),
@@ -77,7 +77,7 @@ abstract final class StudentDashboardModel {
       subject: _string(json['materia']),
       score: score ?? 0,
       maximumScore: maximumScore,
-      result: _gradeResult(_string(json['estado'])),
+      result: _gradeResult(estado, score ?? 0, maximumScore),
       publishedAt:
           _nullableDate(json['fecha_entrega']) ??
           DateTime.fromMillisecondsSinceEpoch(0),
@@ -102,14 +102,21 @@ abstract final class StudentDashboardModel {
     };
   }
 
-  static StudentGradeResult _gradeResult(String value) {
-    return switch (value.toLowerCase()) {
-      'aprobado' => StudentGradeResult.passed,
-      'no_aprobado' ||
-      'no aprobado' ||
-      'reprobado' => StudentGradeResult.notPassed,
-      'en_revision' => StudentGradeResult.pending,
-      'sin_publicar' => StudentGradeResult.hidden,
+  static StudentGradeResult _gradeResult(
+    String value,
+    double score,
+    double maximumScore,
+  ) {
+    final normalized = value.trim().toLowerCase();
+
+    return switch (normalized) {
+      'final' || 'completado' =>
+        (maximumScore > 0 && (score / maximumScore) >= 0.6)
+            ? StudentGradeResult.passed
+            : StudentGradeResult.notPassed,
+      'aprobado' || 'passed' => StudentGradeResult.passed,
+      'no_aprobado' || 'reprobado' || 'failed' => StudentGradeResult.notPassed,
+      'sin_publicar' || 'oculto' || 'hidden' => StudentGradeResult.hidden,
       _ => StudentGradeResult.pending,
     };
   }
@@ -200,5 +207,41 @@ abstract final class StudentDashboardModel {
     }
 
     return DateTime.tryParse(value.toString());
+  }
+
+  /// Interpreta la escala del examen.
+  static double _parseScale(Object? value) {
+    if (value == null) {
+      return 100;
+    }
+
+    if (value is num) {
+      final asDouble = value.toDouble();
+      return asDouble > 0 ? asDouble : 100;
+    }
+
+    final text = value.toString().trim();
+    if (text.isEmpty) {
+      return 100;
+    }
+
+    // Rango con guion: '0-10' -> 10, '0-100' -> 100.
+    if (text.contains('-')) {
+      final parts = text.split('-');
+      if (parts.length == 2) {
+        final parsed = double.tryParse(parts.last.trim());
+        if (parsed != null && parsed > 0) {
+          return parsed;
+        }
+      }
+    }
+
+    // Valor plano: '10' -> 10, '100' -> 100.
+    final parsed = double.tryParse(text);
+    if (parsed != null && parsed > 0) {
+      return parsed;
+    }
+
+    return 100;
   }
 }
