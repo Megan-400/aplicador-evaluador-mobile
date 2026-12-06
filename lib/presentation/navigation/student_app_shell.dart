@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/student_dashboard.dart';
@@ -78,11 +80,64 @@ class StudentAppShell extends StatefulWidget {
   }
 }
 
-class _StudentAppShellState extends State<StudentAppShell> {
+class _StudentAppShellState extends State<StudentAppShell>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
 
-  /// Cambia el destino seleccionado en la navegación inferior.
+  Timer? _proximityTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _updateProximityTimer();
+  }
+
+  @override
+  void didUpdateWidget(StudentAppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _updateProximityTimer();
+  }
+
+  @override
+  void dispose() {
+    _proximityTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(widget.onRefreshDashboard());
+    }
+  }
+
+  void _updateProximityTimer() {
+    final hasUpcoming = widget.dashboard.exams.any(
+      (exam) => exam.status == StudentExamStatus.upcoming,
+    );
+
+    if (!hasUpcoming) {
+      _proximityTimer?.cancel();
+      _proximityTimer = null;
+      return;
+    }
+
+    if (_proximityTimer != null) {
+      return;
+    }
+
+    _proximityTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      unawaited(widget.onRefreshDashboard());
+    });
+  }
+
   void _selectDestination(int index) {
+    if (index == 1) {
+      unawaited(widget.onRefreshDashboard());
+    }
+
     if (index == _selectedIndex) {
       return;
     }

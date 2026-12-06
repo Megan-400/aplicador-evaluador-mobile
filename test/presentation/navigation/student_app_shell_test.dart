@@ -15,6 +15,7 @@ void main() {
     WidgetTester tester, {
     ThemeMode themeMode = ThemeMode.light,
     VoidCallback? onSignOut,
+    Future<bool> Function()? onRefreshDashboard,
   }) async {
     final dependencies = _buildShellDependencies();
 
@@ -40,7 +41,8 @@ void main() {
           finishAttemptController: dependencies.finishAttemptController,
           timedFinishAttemptController:
               dependencies.timedFinishAttemptController,
-          onRefreshDashboard: () async => true,
+          // 👇 Acepta el callback opcional (default: siempre true).
+          onRefreshDashboard: onRefreshDashboard ?? () async => true,
           dashboardErrorMessage: () => null,
           onSignOut: onSignOut ?? () {},
         ),
@@ -272,6 +274,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(signedOut, isTrue);
+  });
+
+  testWidgets('refresca el dashboard al tocar el tab "Exámenes"', (
+    tester,
+  ) async {
+    var refreshCalls = 0;
+    await buildShell(
+      tester,
+      onRefreshDashboard: () async {
+        refreshCalls++;
+        return true;
+      },
+    );
+
+    await tester.tap(navigationDestination('Exámenes'));
+    await tester.pumpAndSettle();
+
+    expect(refreshCalls, 1);
+  });
+
+  testWidgets('refresca el dashboard al volver a la app', (tester) async {
+    var refreshCalls = 0;
+    await buildShell(
+      tester,
+      onRefreshDashboard: () async {
+        refreshCalls++;
+        return true;
+      },
+    );
+
+    // Simula que la app vuelve a primer plano.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(refreshCalls, 1);
   });
 }
 
