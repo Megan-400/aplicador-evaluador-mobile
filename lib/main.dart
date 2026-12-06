@@ -47,12 +47,13 @@ import 'data/repositories/finish/student_finish_attempt_repository_impl.dart';
 import 'domain/usecases/finish/finish_student_exam_attempt.dart';
 import 'presentation/state/finish/finish_exam_attempt_controller.dart';
 
-import 'presentation/navigation/teacher_root.dart';
+import 'data/datasources/local/teacher_session_storage.dart';
 import 'domain/repositories/teacher/auth_repository.dart';
 import 'domain/repositories/teacher/exams_repository.dart';
 import 'domain/repositories/teacher/groups_repository.dart';
 import 'domain/usecases/teacher/get_teacher_summary.dart';
 import 'domain/repositories/teacher/results_repository.dart';
+import 'presentation/navigation/teacher_root.dart';
 
 import 'presentation/navigation/student_app_shell.dart';
 
@@ -124,6 +125,8 @@ class _MyAppState extends State<MyApp> {
   late final StudentFinishAttemptRemoteDataSource _timedFinishRemoteDataSource;
   late final FinishExamAttemptController _timedFinishAttemptController;
 
+  late final TeacherSessionStorage _teacherStorage;
+
   @override
   void initState() {
     super.initState();
@@ -137,6 +140,7 @@ class _MyAppState extends State<MyApp> {
     _initializeTimedAnswers();
     _initializeLegacyFinish();
     _initializeTimedFinish();
+    _teacherStorage = SecureTeacherSessionStorage();
   }
 
   void _initializeDashboard() {
@@ -291,6 +295,15 @@ class _MyAppState extends State<MyApp> {
     _startAttemptController.reset();
   }
 
+  Future<void> _clearTeacherSession() async {
+    await _teacherStorage.clear();
+  }
+
+  void _clearStudentSession() {
+    _resetSessionControllers();
+    _controller.signOut();
+  }
+
   @override
   void dispose() {
     // Controladores.
@@ -336,7 +349,9 @@ class _MyAppState extends State<MyApp> {
 
           if (dashboard == null || credentials == null) {
             return RoleSelectionScreen(
-              onStudentTap: () {
+              onStudentTap: () async {
+                await _clearTeacherSession();
+                if (!context.mounted) return;
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => StudentAccessScreen(
@@ -347,6 +362,7 @@ class _MyAppState extends State<MyApp> {
                 );
               },
               onTeacherTap: () {
+                _clearStudentSession();
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => TeacherRoot(
