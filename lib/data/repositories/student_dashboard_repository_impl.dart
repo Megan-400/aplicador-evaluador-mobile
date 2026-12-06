@@ -8,10 +8,7 @@ class StudentDashboardRepositoryImpl implements StudentDashboardRepository {
   final StudentDashboardRemoteDataSource remoteDataSource;
 
   @override
-  Future<StudentDashboard> load({
-    required String folio,
-    required String accessCode,
-  }) {
-    return remoteDataSource.load(folio: folio, accessCode: accessCode);
+  Future<StudentDashboard> load({required String accessCode}) {
+    return remoteDataSource.load(accessCode: accessCode);
   }
 }

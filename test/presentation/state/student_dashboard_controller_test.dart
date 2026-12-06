@@ -31,10 +31,7 @@ void main() {
 
       final controller = _buildController(repository: repository);
 
-      final result = await controller.signIn(
-        folio: 'folio123',
-        accessCode: 'abcd27',
-      );
+      final result = await controller.signIn(accessCode: 'abcd27');
 
       expect(result, isTrue);
       expect(controller.status, StudentDashboardStatus.success);
@@ -42,7 +39,6 @@ void main() {
       expect(controller.errorMessage, isNull);
       expect(controller.isLoading, isFalse);
 
-      expect(repository.receivedFolio, 'FOLIO123');
       expect(repository.receivedAccessCode, 'ABCD27');
 
       controller.dispose();
@@ -53,10 +49,7 @@ void main() {
 
       final controller = _buildController(repository: repository);
 
-      final signInFuture = controller.signIn(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-      );
+      final signInFuture = controller.signIn(accessCode: 'ABCD27');
 
       expect(controller.status, StudentDashboardStatus.loading);
       expect(controller.isLoading, isTrue);
@@ -86,10 +79,7 @@ void main() {
         ),
       );
 
-      final result = await controller.signIn(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-      );
+      final result = await controller.signIn(accessCode: 'ABCD27');
 
       expect(result, isFalse);
       expect(controller.status, StudentDashboardStatus.failure);
@@ -105,10 +95,7 @@ void main() {
         repository: _FakeStudentDashboardRepository.unexpectedFailure(),
       );
 
-      final result = await controller.signIn(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-      );
+      final result = await controller.signIn(accessCode: 'ABCD27');
 
       expect(result, isFalse);
       expect(controller.status, StudentDashboardStatus.failure);
@@ -127,7 +114,7 @@ void main() {
         ),
       );
 
-      await controller.signIn(folio: 'FOLIO123', accessCode: 'ABCD27');
+      await controller.signIn(accessCode: 'ABCD27');
 
       expect(controller.dashboard, isNotNull);
 
@@ -142,7 +129,7 @@ void main() {
     });
 
     test('actualiza el dashboard usando la sesión en memoria', () async {
-      final initialDashboard = _dashboard;
+      const initialDashboard = _dashboard;
 
       const refreshedDashboard = StudentDashboard(
         student: StudentProfile(
@@ -161,7 +148,7 @@ void main() {
 
       final controller = _buildController(repository: repository);
 
-      await controller.signIn(folio: 'FOLIO123', accessCode: 'ABCD27');
+      await controller.signIn(accessCode: 'ABCD27');
 
       expect(controller.dashboard?.student.name, 'Alumno de prueba');
 
@@ -170,7 +157,6 @@ void main() {
       expect(refreshed, isTrue);
       expect(controller.dashboard?.student.name, 'Alumno actualizado');
       expect(repository.callCount, 2);
-      expect(repository.receivedFolio, 'FOLIO123');
       expect(repository.receivedAccessCode, 'ABCD27');
 
       controller.dispose();
@@ -183,7 +169,7 @@ void main() {
 
       final controller = _buildController(repository: repository);
 
-      await controller.signIn(folio: 'FOLIO123', accessCode: 'ABCD27');
+      await controller.signIn(accessCode: 'ABCD27');
 
       final dashboardBeforeRefresh = controller.dashboard;
 
@@ -234,15 +220,10 @@ class _FakeStudentDashboardRepository implements StudentDashboardRepository {
   final StudentDashboard? dashboard;
   final ApiException? exception;
 
-  String? receivedFolio;
   String? receivedAccessCode;
 
   @override
-  Future<StudentDashboard> load({
-    required String folio,
-    required String accessCode,
-  }) async {
-    receivedFolio = folio;
+  Future<StudentDashboard> load({required String accessCode}) async {
     receivedAccessCode = accessCode;
 
     return switch (behavior) {
@@ -259,10 +240,7 @@ class _PendingStudentDashboardRepository implements StudentDashboardRepository {
   final _completer = Completer<StudentDashboard>();
 
   @override
-  Future<StudentDashboard> load({
-    required String folio,
-    required String accessCode,
-  }) {
+  Future<StudentDashboard> load({required String accessCode}) {
     return _completer.future;
   }
 
@@ -278,15 +256,10 @@ class _SequentialStudentDashboardRepository
   final List<StudentDashboard> dashboards;
 
   int callCount = 0;
-  String? receivedFolio;
   String? receivedAccessCode;
 
   @override
-  Future<StudentDashboard> load({
-    required String folio,
-    required String accessCode,
-  }) async {
-    receivedFolio = folio;
+  Future<StudentDashboard> load({required String accessCode}) async {
     receivedAccessCode = accessCode;
 
     final index = callCount;
@@ -308,10 +281,7 @@ class _SuccessThenFailureDashboardRepository
   int callCount = 0;
 
   @override
-  Future<StudentDashboard> load({
-    required String folio,
-    required String accessCode,
-  }) async {
+  Future<StudentDashboard> load({required String accessCode}) async {
     callCount++;
 
     if (callCount == 1) {

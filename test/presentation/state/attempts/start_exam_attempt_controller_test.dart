@@ -27,11 +27,7 @@ void main() {
 
       final controller = _buildController(repository: repository);
 
-      final result = await controller.start(
-        folio: 'folio123',
-        accessCode: 'abcd27',
-        examId: 25,
-      );
+      final result = await controller.start(accessCode: 'abcd27', examId: 25);
 
       expect(result, isTrue);
       expect(controller.status, StartExamAttemptStatus.success);
@@ -42,7 +38,6 @@ void main() {
       expect(controller.errorMessage, isNull);
       expect(controller.isLoading, isFalse);
 
-      expect(repository.receivedFolio, 'FOLIO123');
       expect(repository.receivedAccessCode, 'ABCD27');
       expect(repository.receivedExamId, 25);
 
@@ -54,11 +49,7 @@ void main() {
         repository: _SuccessAttemptRepository(attempt: _resumedAttempt),
       );
 
-      final result = await controller.start(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-        examId: 25,
-      );
+      final result = await controller.start(accessCode: 'ABCD27', examId: 25);
 
       expect(result, isTrue);
       expect(controller.attempt, isNotNull);
@@ -73,11 +64,7 @@ void main() {
 
       final controller = _buildController(repository: repository);
 
-      final startFuture = controller.start(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-        examId: 25,
-      );
+      final startFuture = controller.start(accessCode: 'ABCD27', examId: 25);
 
       expect(controller.status, StartExamAttemptStatus.loading);
       expect(controller.isLoading, isTrue);
@@ -101,16 +88,11 @@ void main() {
 
       final controller = _buildController(repository: repository);
 
-      final firstRequest = controller.start(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-        examId: 25,
-      );
+      final firstRequest = controller.start(accessCode: 'ABCD27', examId: 25);
 
       expect(controller.isLoading, isTrue);
 
       final secondResult = await controller.start(
-        folio: 'FOLIO123',
         accessCode: 'ABCD27',
         examId: 25,
       );
@@ -136,11 +118,7 @@ void main() {
         repository: _FailureAttemptRepository(exception: exception),
       );
 
-      final result = await controller.start(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-        examId: 25,
-      );
+      final result = await controller.start(accessCode: 'ABCD27', examId: 25);
 
       expect(result, isFalse);
       expect(controller.status, StartExamAttemptStatus.failure);
@@ -165,11 +143,7 @@ void main() {
         repository: _FailureAttemptRepository(exception: exception),
       );
 
-      final result = await controller.start(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-        examId: 25,
-      );
+      final result = await controller.start(accessCode: 'ABCD27', examId: 25);
 
       expect(result, isFalse);
       expect(
@@ -186,11 +160,7 @@ void main() {
 
       final controller = _buildController(repository: repository);
 
-      final result = await controller.start(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-        examId: 0,
-      );
+      final result = await controller.start(accessCode: 'ABCD27', examId: 0);
 
       expect(result, isFalse);
       expect(controller.status, StartExamAttemptStatus.failure);
@@ -213,11 +183,7 @@ void main() {
         repository: _FailureAttemptRepository(exception: exception),
       );
 
-      await controller.start(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-        examId: 25,
-      );
+      await controller.start(accessCode: 'ABCD27', examId: 25);
 
       expect(controller.errorMessage, isNot(contains(syntheticToken)));
 
@@ -229,11 +195,7 @@ void main() {
         repository: _SuccessAttemptRepository(),
       );
 
-      await controller.start(
-        folio: 'FOLIO123',
-        accessCode: 'ABCD27',
-        examId: 25,
-      );
+      await controller.start(accessCode: 'ABCD27', examId: 25);
 
       expect(controller.attempt, isNotNull);
 
@@ -279,19 +241,16 @@ class _SuccessAttemptRepository implements StudentExamAttemptRepository {
 
   final StudentExamAttempt attempt;
 
-  String? receivedFolio;
   String? receivedAccessCode;
   int? receivedExamId;
   int callCount = 0;
 
   @override
   Future<StudentExamAttempt> start({
-    required String folio,
     required String accessCode,
     required int examId,
   }) async {
     callCount++;
-    receivedFolio = folio;
     receivedAccessCode = accessCode;
     receivedExamId = examId;
 
@@ -306,7 +265,6 @@ class _FailureAttemptRepository implements StudentExamAttemptRepository {
 
   @override
   Future<StudentExamAttempt> start({
-    required String folio,
     required String accessCode,
     required int examId,
   }) {
@@ -322,7 +280,6 @@ class _PendingAttemptRepository implements StudentExamAttemptRepository {
 
   @override
   Future<StudentExamAttempt> start({
-    required String folio,
     required String accessCode,
     required int examId,
   }) {

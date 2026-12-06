@@ -16,7 +16,6 @@ class StudentExamAttemptRemoteDataSource {
   final http.Client _client;
 
   Future<StudentExamAttempt> start({
-    required String folio,
     required String accessCode,
     required int examId,
   }) async {
@@ -27,11 +26,9 @@ class StudentExamAttemptRemoteDataSource {
             headers: const {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
+              'Cache-Control': 'no-store',
             },
-            body: jsonEncode({
-              'folio_codigo': folio,
-              'codigo_acceso': accessCode,
-            }),
+            body: jsonEncode({'codigo_acceso': accessCode}),
           )
           .timeout(ApiConfig.timeout);
 

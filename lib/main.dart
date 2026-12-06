@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
 
+import 'presentation/screens/role_selection_screen.dart';
+
 import 'data/datasources/remote/student_dashboard_remote_data_source.dart';
 import 'data/repositories/student_dashboard_repository_impl.dart';
 import 'domain/usecases/load_student_dashboard.dart';
@@ -45,6 +47,14 @@ import 'data/repositories/finish/student_finish_attempt_repository_impl.dart';
 import 'domain/usecases/finish/finish_student_exam_attempt.dart';
 import 'presentation/state/finish/finish_exam_attempt_controller.dart';
 
+import 'data/datasources/local/teacher_session_storage.dart';
+import 'domain/repositories/teacher/auth_repository.dart';
+import 'domain/repositories/teacher/exams_repository.dart';
+import 'domain/repositories/teacher/groups_repository.dart';
+import 'domain/usecases/teacher/get_teacher_summary.dart';
+import 'domain/repositories/teacher/results_repository.dart';
+import 'presentation/navigation/teacher_root.dart';
+
 import 'presentation/navigation/student_app_shell.dart';
 
 void main() {
@@ -52,12 +62,23 @@ void main() {
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({
+    this.teacherAuthRepository,
+    this.teacherGroupsRepository,
+    this.teacherExamsRepository,
+    this.teacherResultsRepository,
+    this.teacherSummary,
+    super.key,
+  });
+
+  final AuthRepository? teacherAuthRepository;
+  final GroupsRepository? teacherGroupsRepository;
+  final ExamsRepository? teacherExamsRepository;
+  final ResultsRepository? teacherResultsRepository;
+  final GetTeacherSummary? teacherSummary;
 
   @override
-  State<MyApp> createState() {
-    return _MyAppState();
-  }
+  State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
@@ -104,6 +125,8 @@ class _MyAppState extends State<MyApp> {
   late final StudentFinishAttemptRemoteDataSource _timedFinishRemoteDataSource;
   late final FinishExamAttemptController _timedFinishAttemptController;
 
+  late final TeacherSessionStorage _teacherStorage;
+
   @override
   void initState() {
     super.initState();
@@ -117,6 +140,7 @@ class _MyAppState extends State<MyApp> {
     _initializeTimedAnswers();
     _initializeLegacyFinish();
     _initializeTimedFinish();
+    _teacherStorage = SecureTeacherSessionStorage();
   }
 
   void _initializeDashboard() {
@@ -271,6 +295,15 @@ class _MyAppState extends State<MyApp> {
     _startAttemptController.reset();
   }
 
+  Future<void> _clearTeacherSession() async {
+    await _teacherStorage.clear();
+  }
+
+  void _clearStudentSession() {
+    _resetSessionControllers();
+    _controller.signOut();
+  }
+
   @override
   void dispose() {
     // Controladores.
@@ -312,13 +345,36 @@ class _MyAppState extends State<MyApp> {
         animation: _controller,
         builder: (context, _) {
           final dashboard = _controller.dashboard;
-
           final credentials = _controller.credentials;
 
           if (dashboard == null || credentials == null) {
-            return StudentAccessScreen(
-              controller: _controller,
-              enrollmentController: _enrollmentController,
+            return RoleSelectionScreen(
+              onStudentTap: () async {
+                await _clearTeacherSession();
+                if (!context.mounted) return;
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => StudentAccessScreen(
+                      controller: _controller,
+                      enrollmentController: _enrollmentController,
+                    ),
+                  ),
+                );
+              },
+              onTeacherTap: () {
+                _clearStudentSession();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TeacherRoot(
+                      authRepository: widget.teacherAuthRepository,
+                      groupsRepository: widget.teacherGroupsRepository,
+                      examsRepository: widget.teacherExamsRepository,
+                      resultsRepository: widget.teacherResultsRepository,
+                      getTeacherSummary: widget.teacherSummary,
+                    ),
+                  ),
+                );
+              },
             );
           }
 
