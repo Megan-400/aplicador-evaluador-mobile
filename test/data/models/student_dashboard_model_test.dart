@@ -280,7 +280,8 @@ void main() {
 
       final grade = dashboard.grades.single;
 
-      expect(grade.score, 0);
+      expect(grade.score, isNull);
+      expect(grade.percentage, isNull);
       expect(grade.maximumScore, 100);
       expect(grade.result, StudentGradeResult.pending);
     });
@@ -307,7 +308,8 @@ void main() {
 
       final grade = dashboard.grades.single;
 
-      expect(grade.score, 0);
+      expect(grade.score, isNull);
+      expect(grade.percentage, isNull);
       expect(grade.maximumScore, 100);
       expect(grade.result, StudentGradeResult.hidden);
     });

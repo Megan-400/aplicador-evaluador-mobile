@@ -1,5 +1,5 @@
 /// Clasificación visible del resultado de una evaluación.
-enum StudentGradeResult { passed, notPassed, pending, hidden }
+enum StudentGradeResult { passed, notPassed, provisional, pending, hidden }
 
 /// Información resumida de una calificación publicada.
 class StudentGradeSummary {
@@ -16,17 +16,15 @@ class StudentGradeSummary {
   final String id;
   final String examTitle;
   final String subject;
-  final double score;
+  final double? score;
   final double maximumScore;
   final StudentGradeResult result;
   final DateTime publishedAt;
 
   /// Porcentaje obtenido respecto a la puntuación máxima.
-  double get percentage {
-    if (maximumScore <= 0) {
-      return 0;
-    }
-
-    return (score / maximumScore) * 100;
+  double? get percentage {
+    final value = score;
+    if (value == null || maximumScore <= 0) return null;
+    return (value / maximumScore) * 100;
   }
 }

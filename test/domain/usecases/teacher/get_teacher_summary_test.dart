@@ -9,7 +9,7 @@ import 'package:aplicador_evaluador_mobile/domain/repositories/teacher/results_r
 import 'package:aplicador_evaluador_mobile/domain/usecases/teacher/get_teacher_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeGroups implements GroupsRepository {
+class _FakeGroups extends Fake implements GroupsRepository {
   _FakeGroups(this._groups);
   final List<Group> _groups;
 

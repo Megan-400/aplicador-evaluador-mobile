@@ -69,15 +69,18 @@ abstract final class StudentDashboardModel {
   static StudentGradeSummary _grade(Map<String, dynamic> json) {
     final score = _nullableDouble(json['calificacion']);
     final maximumScore = _parseScale(json['escala']);
-    final estado = _string(json['estado']);
+    final result = _gradeResult(_string(json['estado']), score, maximumScore);
+    final published =
+        result != StudentGradeResult.pending &&
+        result != StudentGradeResult.hidden;
 
     return StudentGradeSummary(
       id: _int(json['id']).toString(),
       examTitle: _string(json['nombre']),
       subject: _string(json['materia']),
-      score: score ?? 0,
+      score: published ? score : null,
       maximumScore: maximumScore,
-      result: _gradeResult(estado, score ?? 0, maximumScore),
+      result: result,
       publishedAt:
           _nullableDate(json['fecha_entrega']) ??
           DateTime.fromMillisecondsSinceEpoch(0),
@@ -104,19 +107,24 @@ abstract final class StudentDashboardModel {
 
   static StudentGradeResult _gradeResult(
     String value,
-    double score,
+    double? score,
     double maximumScore,
   ) {
     final normalized = value.trim().toLowerCase();
 
     return switch (normalized) {
+      'sin_publicar' || 'oculto' || 'hidden' => StudentGradeResult.hidden,
+      _ when score == null => StudentGradeResult.pending,
+      'aproximado' => StudentGradeResult.provisional,
       'final' || 'completado' =>
         (maximumScore > 0 && (score / maximumScore) >= 0.6)
             ? StudentGradeResult.passed
             : StudentGradeResult.notPassed,
       'aprobado' || 'passed' => StudentGradeResult.passed,
-      'no_aprobado' || 'reprobado' || 'failed' => StudentGradeResult.notPassed,
-      'sin_publicar' || 'oculto' || 'hidden' => StudentGradeResult.hidden,
+      'no_aprobado' ||
+      'no aprobado' ||
+      'reprobado' ||
+      'failed' => StudentGradeResult.notPassed,
       _ => StudentGradeResult.pending,
     };
   }

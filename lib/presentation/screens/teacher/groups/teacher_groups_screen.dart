@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/network/api_exception.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/teacher/group.dart';
 import '../../../../domain/repositories/teacher/groups_repository.dart';
 import '../../../widgets/message_with_action.dart';
-import '../../../widgets/teacher/status_chip.dart';
+import 'group_validity.dart';
 import 'teacher_group_detail_screen.dart';
 
 class TeacherGroupsScreen extends StatefulWidget {
@@ -21,6 +20,7 @@ class TeacherGroupsScreen extends StatefulWidget {
 
 class _TeacherGroupsScreenState extends State<TeacherGroupsScreen> {
   List<Group> _grupos = const [];
+  int _revision = 0;
   bool _cargando = true;
   String? _error;
 
@@ -31,6 +31,7 @@ class _TeacherGroupsScreenState extends State<TeacherGroupsScreen> {
   }
 
   Future<void> _cargar({bool silencioso = false}) async {
+    final revision = ++_revision;
     setState(() {
       if (!silencioso) _cargando = true;
       _error = null;
@@ -38,13 +39,13 @@ class _TeacherGroupsScreenState extends State<TeacherGroupsScreen> {
 
     try {
       final grupos = await widget.repository.getGroups();
-      if (!mounted) return;
+      if (!mounted || revision != _revision) return;
       setState(() {
         _grupos = grupos;
         _cargando = false;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || revision != _revision) return;
       setState(() {
         _error = e.message;
         _cargando = false;
@@ -65,9 +66,24 @@ class _TeacherGroupsScreenState extends State<TeacherGroupsScreen> {
         builder: (_) => TeacherGroupDetailScreen(
           group: grupo,
           repository: widget.repository,
+          onGroupUpdated: _actualizarGrupo,
         ),
       ),
     );
+  }
+
+  void _actualizarGrupo(Group actualizado) {
+    if (!mounted) return;
+    setState(() {
+      // Un GET iniciado antes del guardado podría devolver la vigencia anterior.
+      _revision++;
+      _error = null;
+      _cargando = false;
+      _grupos = [
+        for (final grupo in _grupos)
+          if (grupo.id == actualizado.id) actualizado else grupo,
+      ];
+    });
   }
 
   @override
@@ -137,7 +153,6 @@ class _GrupoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
-    final activo = grupo.isActive;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -155,21 +170,16 @@ class _GrupoCard extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Text('Folio: ${grupo.folio}', style: textos.bodySmall),
                     const SizedBox(height: AppSpacing.sm),
-                    StatusChip(
-                      label: activo ? 'Activo' : 'Inactivo',
-                      icon: activo
-                          ? Icons.check_circle_outline
-                          : Icons.pause_circle_outline,
-                      color: activo ? AppColors.success : AppColors.warning,
-                    ),
+                    GroupValidity(group: grupo),
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Copiar folio',
-                icon: const Icon(Icons.copy_outlined),
-                onPressed: () => onCopiar(grupo.folio),
-              ),
+              if (grupo.isActive)
+                IconButton(
+                  tooltip: 'Copiar folio',
+                  icon: const Icon(Icons.copy_outlined),
+                  onPressed: () => onCopiar(grupo.folio),
+                ),
             ],
           ),
         ),

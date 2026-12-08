@@ -19,6 +19,16 @@ class GroupsRepositoryImpl implements GroupsRepository {
   }
 
   @override
+  Future<Group> updateEndDate(int groupId, DateTime? endDate) async {
+    final token = await accessTokenProvider?.call();
+    return _remote.updateEndDate(
+      groupId: groupId,
+      endDate: endDate,
+      accessToken: token,
+    );
+  }
+
+  @override
   Future<List<Student>> getStudents(int groupId) async {
     final token = await accessTokenProvider?.call();
     return _remote.fetchStudents(groupId: groupId, accessToken: token);

@@ -21,8 +21,23 @@ class AttemptResultModel extends AttemptResult {
       status: (json['estado'] as String?) ?? '',
       gradedQuestions: (json['calificadas'] as num).toInt(),
       totalQuestions: (json['total_preguntas'] as num).toInt(),
-      grade: (json['calificacion'] as num?)?.toDouble(),
+      grade: _parseGrade(json['calificacion']),
       isComplete: completo == true || completo == 1,
     );
+  }
+
+  static double? _parseGrade(Object? value) {
+    if (value == null) return null;
+    final grade = switch (value) {
+      num() => value.toDouble(),
+      String() => double.tryParse(value.trim()),
+      _ => null,
+    };
+    if (grade == null || !grade.isFinite) {
+      throw const FormatException(
+        'La calificación del intento no tiene un formato válido.',
+      );
+    }
+    return grade;
   }
 }

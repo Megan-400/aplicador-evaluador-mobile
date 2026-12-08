@@ -158,7 +158,7 @@ class _GradesSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final published = grades.length;
+    final published = grades.where((grade) => grade.score != null).length;
 
     final passed = grades
         .where((grade) => grade.result == StudentGradeResult.passed)

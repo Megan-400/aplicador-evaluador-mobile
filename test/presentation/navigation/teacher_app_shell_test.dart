@@ -12,7 +12,7 @@ import 'package:aplicador_evaluador_mobile/presentation/navigation/teacher_app_s
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _EmptyGroups implements GroupsRepository {
+class _EmptyGroups extends Fake implements GroupsRepository {
   @override
   Future<List<Group>> getGroups() async => [];
 

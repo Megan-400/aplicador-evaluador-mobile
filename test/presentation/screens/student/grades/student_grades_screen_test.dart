@@ -1,4 +1,5 @@
 import 'package:aplicador_evaluador_mobile/core/theme/app_theme.dart';
+import 'package:aplicador_evaluador_mobile/data/models/student_dashboard_model.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/student_grade_summary.dart';
 import 'package:aplicador_evaluador_mobile/presentation/screens/student/grades/student_grades_screen.dart';
 import 'package:flutter/material.dart';
@@ -79,6 +80,59 @@ void main() {
 
     expect(secondGrade, findsOneWidget);
     expect(find.text('Programación'), findsOneWidget);
+  });
+
+  testWidgets('distingue las notas publicadas de las pendientes u ocultas', (
+    tester,
+  ) async {
+    final cases = [
+      ('Final', '0-10', 'final', '8.55', '8.55 / 10', 'Aprobado'),
+      ('Cero', '0-100', 'final', 0, '0 / 100', 'No aprobado'),
+      ('Estimada', '0-100', 'aproximado', 85.51, '85.51 / 100', 'Provisional'),
+      ('Pendiente', '0-10', 'en_revision', null, null, 'En revisión'),
+      ('Oculta', '0-10', 'sin_publicar', null, null, 'Sin publicar'),
+    ];
+    final dashboard = StudentDashboardModel.fromJson({
+      'data': {
+        'alumno': {'id': 1, 'grupo_id': 1},
+        'entregas': [
+          for (final (i, entry) in cases.indexed)
+            {
+              'id': i + 1,
+              'nombre': entry.$1,
+              'escala': entry.$2,
+              'estado': entry.$3,
+              'calificacion': entry.$4,
+            },
+        ],
+      },
+    });
+    await buildScreen(tester, gradeList: dashboard.grades);
+    expect(find.text('3'), findsOneWidget);
+    for (final entry in cases) {
+      await tester.dragUntilVisible(
+        find.text(entry.$1),
+        find.byType(Scrollable).first,
+        const Offset(0, -200),
+      );
+      final card = find.ancestor(
+        of: find.text(entry.$1),
+        matching: find.byType(Card),
+      );
+      expect(
+        find.descendant(of: card, matching: find.text(entry.$6)),
+        findsOneWidget,
+      );
+      final score = find.descendant(
+        of: card,
+        matching: find.textContaining(' / '),
+      );
+      if (entry.$5 == null) {
+        expect(score, findsNothing);
+      } else {
+        expect(tester.widget<Text>(score).data, entry.$5);
+      }
+    }
   });
 
   testWidgets('filtra calificaciones con la búsqueda', (tester) async {

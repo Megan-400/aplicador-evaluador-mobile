@@ -4,6 +4,7 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_dimensions.dart';
 import '../../../../../core/theme/app_radii.dart';
 import '../../../../../core/theme/app_spacing.dart';
+import '../../../../../core/utils/number_format.dart';
 import '../../../../../domain/entities/student_grade_summary.dart';
 
 /// Tarjeta con el resumen de una calificación publicada.
@@ -61,24 +62,26 @@ class StudentGradeCard extends StatelessWidget {
                   _GradeResultBadge(result: grade.result),
                 ],
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: _GradeScore(
-                      score: grade.score,
-                      maximumScore: grade.maximumScore,
+              if (grade.score case final score?) ...[
+                const SizedBox(height: AppSpacing.lg),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: _GradeScore(
+                        score: score,
+                        maximumScore: grade.maximumScore,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Icon(
-                    Icons.arrow_forward,
-                    size: AppDimensions.iconSmall,
-                    color: theme.colorScheme.primary,
-                  ),
-                ],
-              ),
+                    const SizedBox(width: AppSpacing.md),
+                    Icon(
+                      Icons.arrow_forward,
+                      size: AppDimensions.iconSmall,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -90,7 +93,8 @@ class StudentGradeCard extends StatelessWidget {
     return switch (grade.result) {
       StudentGradeResult.passed => AppColors.success,
       StudentGradeResult.notPassed => AppColors.error,
-      StudentGradeResult.pending => AppColors.warning,
+      StudentGradeResult.pending ||
+      StudentGradeResult.provisional => AppColors.warning,
       StudentGradeResult.hidden => Theme.of(
         context,
       ).colorScheme.onSurfaceVariant,
@@ -102,6 +106,7 @@ class StudentGradeCard extends StatelessWidget {
       StudentGradeResult.passed => Icons.check_circle_outline,
       StudentGradeResult.notPassed => Icons.cancel_outlined,
       StudentGradeResult.pending => Icons.hourglass_empty,
+      StudentGradeResult.provisional => Icons.timelapse,
       StudentGradeResult.hidden => Icons.visibility_off_outlined,
     };
   }
@@ -123,19 +128,11 @@ class _GradeScore extends StatelessWidget {
         Text('Calificación', style: theme.textTheme.bodySmall),
         const SizedBox(height: AppSpacing.xxs),
         Text(
-          '${_formatScore(score)} / ${_formatScore(maximumScore)}',
+          '${formatGrade(score)} / ${formatGrade(maximumScore)}',
           style: theme.textTheme.titleLarge,
         ),
       ],
     );
-  }
-
-  String _formatScore(double value) {
-    if (value == value.roundToDouble()) {
-      return value.toInt().toString();
-    }
-
-    return value.toStringAsFixed(1);
   }
 }
 
@@ -149,7 +146,8 @@ class _GradeResultBadge extends StatelessWidget {
     final color = switch (result) {
       StudentGradeResult.passed => AppColors.success,
       StudentGradeResult.notPassed => AppColors.error,
-      StudentGradeResult.pending => AppColors.warning,
+      StudentGradeResult.pending ||
+      StudentGradeResult.provisional => AppColors.warning,
       StudentGradeResult.hidden => Theme.of(
         context,
       ).colorScheme.onSurfaceVariant,
@@ -158,6 +156,7 @@ class _GradeResultBadge extends StatelessWidget {
     final label = switch (result) {
       StudentGradeResult.passed => 'Aprobado',
       StudentGradeResult.notPassed => 'No aprobado',
+      StudentGradeResult.provisional => 'Provisional',
       StudentGradeResult.pending => 'En revisión',
       StudentGradeResult.hidden => 'Sin publicar',
     };

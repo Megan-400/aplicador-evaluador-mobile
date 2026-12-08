@@ -35,7 +35,7 @@ class _LoggedInAuth implements AuthRepository {
   Future<void> logout() async {}
 }
 
-class _EmptyGroups implements GroupsRepository {
+class _EmptyGroups extends Fake implements GroupsRepository {
   @override
   Future<List<Group>> getGroups() async => [];
 
