@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_dimensions.dart';
 import '../../../../../core/theme/app_radii.dart';
 import '../../../../../core/theme/app_spacing.dart';
+import '../../../../../core/utils/date_format.dart';
 import '../../../../../domain/entities/student_exam_summary.dart';
+import '../../../../../domain/entities/student_grade_summary.dart';
+import '../../grades/widgets/student_grade_card.dart';
 
 typedef StartExamCallback = Future<bool> Function(StudentExamSummary exam);
 
@@ -12,12 +15,16 @@ class StudentExamDetailScreen extends StatefulWidget {
   const StudentExamDetailScreen({
     required this.exam,
     required this.onStartExam,
+    this.grades = const [],
+    this.onOpenGrades,
     this.startErrorMessage,
     super.key,
   });
 
   final StudentExamSummary exam;
   final StartExamCallback onStartExam;
+  final List<StudentGradeSummary> grades;
+  final VoidCallback? onOpenGrades;
   final String? Function()? startErrorMessage;
 
   @override
@@ -106,36 +113,53 @@ class _StudentExamDetailScreenState extends State<StudentExamDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final completed = widget.exam.status == StudentExamStatus.completed;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detalle del examen')),
+      appBar: AppBar(
+        title: Text(completed ? 'Resultado del examen' : 'Detalle del examen'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.mobileHorizontal),
           children: [
-            Text(widget.exam.subject, style: theme.textTheme.bodySmall),
-            const SizedBox(height: AppSpacing.xs),
-            Text(widget.exam.title, style: theme.textTheme.headlineSmall),
+            if (completed && widget.grades.isNotEmpty)
+              for (final grade in widget.grades) StudentGradeCard(grade: grade)
+            else ...[
+              Text(widget.exam.subject, style: theme.textTheme.bodySmall),
+              const SizedBox(height: AppSpacing.xs),
+              Text(widget.exam.title, style: theme.textTheme.headlineSmall),
+              if (completed) ...[
+                const Text('No hay un resultado vinculado a este examen.'),
+                if (widget.onOpenGrades != null)
+                  TextButton(
+                    onPressed: widget.onOpenGrades,
+                    child: const Text('Consultar mis calificaciones'),
+                  ),
+              ],
+            ],
             const SizedBox(height: AppSpacing.md),
             _StatusBanner(status: widget.exam.status),
             const SizedBox(height: AppSpacing.lg),
             _ExamInformation(exam: widget.exam),
-            const SizedBox(height: AppSpacing.lg),
-            _InstructionsSection(instructions: widget.exam.instructions),
-            const SizedBox(height: AppSpacing.lg),
-            _StartWarning(status: widget.exam.status),
-            const SizedBox(height: AppSpacing.lg),
-            ElevatedButton(
-              key: const Key('start-exam-button'),
-              onPressed: _canStart && !_isStarting ? _requestStart : null,
-              child: _isStarting
-                  ? const SizedBox(
-                      width: AppDimensions.iconMedium,
-                      height: AppDimensions.iconMedium,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_primaryActionLabel),
-            ),
+            if (!completed) ...[
+              const SizedBox(height: AppSpacing.lg),
+              _InstructionsSection(instructions: widget.exam.instructions),
+              const SizedBox(height: AppSpacing.lg),
+              _StartWarning(status: widget.exam.status),
+              const SizedBox(height: AppSpacing.lg),
+              ElevatedButton(
+                key: const Key('start-exam-button'),
+                onPressed: _canStart && !_isStarting ? _requestStart : null,
+                child: _isStarting
+                    ? const SizedBox(
+                        width: AppDimensions.iconMedium,
+                        height: AppDimensions.iconMedium,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(_primaryActionLabel),
+              ),
+            ],
           ],
         ),
       ),
@@ -171,7 +195,7 @@ class _ExamInformation extends StatelessWidget {
               _InformationRow(
                 icon: Icons.event_available_outlined,
                 label: 'Disponible desde',
-                value: _formatDate(exam.availableAt!),
+                value: formatDateTime(exam.availableAt!.toLocal()),
               ),
             ],
             if (exam.dueAt != null) ...[
@@ -179,22 +203,13 @@ class _ExamInformation extends StatelessWidget {
               _InformationRow(
                 icon: Icons.event_busy_outlined,
                 label: 'Disponible hasta',
-                value: _formatDate(exam.dueAt!),
+                value: formatDateTime(exam.dueAt!.toLocal()),
               ),
             ],
           ],
         ),
       ),
     );
-  }
-
-  static String _formatDate(DateTime date) {
-    String twoDigits(int value) {
-      return value.toString().padLeft(2, '0');
-    }
-
-    return '${twoDigits(date.day)}/${twoDigits(date.month)}/${date.year} '
-        '${twoDigits(date.hour)}:${twoDigits(date.minute)}';
   }
 }
 

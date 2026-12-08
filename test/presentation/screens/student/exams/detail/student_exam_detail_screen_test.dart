@@ -1,4 +1,6 @@
 import 'package:aplicador_evaluador_mobile/core/theme/app_theme.dart';
+import 'package:aplicador_evaluador_mobile/core/utils/date_format.dart';
+import 'package:aplicador_evaluador_mobile/data/models/teacher/exam_model.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/student_exam_summary.dart';
 import 'package:aplicador_evaluador_mobile/presentation/screens/student/exams/detail/student_exam_detail_screen.dart';
 import 'package:flutter/material.dart';
@@ -61,6 +63,34 @@ void main() {
 
     expect(button.onPressed, isNotNull);
     expect(find.text('Iniciar examen'), findsOneWidget);
+  });
+
+  testWidgets('presenta apertura y cierre en la misma hora local que docente', (
+    tester,
+  ) async {
+    const opens = '2026-12-08T03:15:00Z';
+    const closes = '2026-12-08T01:45:00-06:00';
+    final teacher = ExamModel.fromJson({
+      'id': 21,
+        'grupo_id': 1,
+      'fecha_apertura': opens,
+      'fecha_cierre': closes,
+    });
+    await buildScreen(
+      tester,
+      exam: StudentExamSummary(
+        id: '21',
+        title: 'Ventana local',
+        subject: 'Álgebra',
+        status: StudentExamStatus.upcoming,
+        durationMinutes: 30,
+        questionCount: 1,
+        availableAt: DateTime.parse(opens),
+        dueAt: DateTime.parse(closes),
+      ),
+    );
+    expect(find.text(formatDateTime(teacher.opensAt!)), findsOneWidget);
+    expect(find.text(formatDateTime(teacher.closesAt!)), findsOneWidget);
   });
 
   testWidgets('solicita confirmación antes de iniciar', (tester) async {

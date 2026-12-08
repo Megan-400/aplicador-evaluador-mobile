@@ -1,3 +1,4 @@
+import '../../core/utils/date_format.dart';
 import '../../domain/entities/student_dashboard.dart';
 import '../../domain/entities/student_exam_summary.dart';
 import '../../domain/entities/student_grade_summary.dart';
@@ -61,8 +62,8 @@ abstract final class StudentDashboardModel {
       status: _examStatus(_string(json['estado'])),
       durationMinutes: (durationSeconds / 60).ceil(),
       questionCount: _int(json['total_preguntas']),
-      availableAt: _nullableDate(json['fecha_apertura']),
-      dueAt: _nullableDate(json['fecha_cierre']),
+      availableAt: parseApiDate(json['fecha_apertura']),
+      dueAt: parseApiDate(json['fecha_cierre']),
     );
   }
 
@@ -76,6 +77,7 @@ abstract final class StudentDashboardModel {
 
     return StudentGradeSummary(
       id: _int(json['id']).toString(),
+      examId: _nullableString(json['examen_id']),
       examTitle: _string(json['nombre']),
       subject: _string(json['materia']),
       score: published ? score : null,

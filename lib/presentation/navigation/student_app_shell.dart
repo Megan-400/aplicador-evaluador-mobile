@@ -284,6 +284,13 @@ class _StudentAppShellState extends State<StudentAppShell>
         builder: (detailContext) {
           return StudentExamDetailScreen(
             exam: exam,
+            grades: widget.dashboard.grades
+                .where((grade) => grade.examId == exam.id)
+                .toList(growable: false),
+            onOpenGrades: () {
+              Navigator.of(detailContext).pop();
+              _selectDestination(2);
+            },
             startErrorMessage: () {
               return widget.startAttemptController.errorMessage;
             },

@@ -5,6 +5,7 @@ enum StudentGradeResult { passed, notPassed, provisional, pending, hidden }
 class StudentGradeSummary {
   const StudentGradeSummary({
     required this.id,
+    this.examId,
     required this.examTitle,
     required this.subject,
     required this.score,
@@ -13,7 +14,11 @@ class StudentGradeSummary {
     required this.publishedAt,
   });
 
+  /// Identificador del intento entregado.
   final String id;
+
+  /// Las respuestas antiguas del panel pueden omitir el identificador de examen.
+  final String? examId;
   final String examTitle;
   final String subject;
   final double? score;

@@ -1,4 +1,6 @@
 import 'package:aplicador_evaluador_mobile/core/theme/app_theme.dart';
+import 'package:aplicador_evaluador_mobile/data/models/student_dashboard_model.dart';
+import 'package:aplicador_evaluador_mobile/domain/entities/student_dashboard.dart';
 import 'package:aplicador_evaluador_mobile/presentation/navigation/student_app_shell.dart';
 import 'package:aplicador_evaluador_mobile/domain/usecases/enrollment/create_student_enrollment.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/enrollment/student_enrollment.dart';
@@ -14,6 +16,7 @@ void main() {
   Future<void> buildShell(
     WidgetTester tester, {
     ThemeMode themeMode = ThemeMode.light,
+    StudentDashboard dashboard = emptyStudentDashboard,
     VoidCallback? onSignOut,
     Future<bool> Function()? onRefreshDashboard,
   }) async {
@@ -27,7 +30,7 @@ void main() {
         darkTheme: AppTheme.dark,
         themeMode: themeMode,
         home: StudentAppShell(
-          dashboard: emptyStudentDashboard,
+          dashboard: dashboard,
           credentials: testStudentCredentials,
           createEnrollment: CreateStudentEnrollment(
             repository: _FakeEnrollmentRepository(),
@@ -110,6 +113,91 @@ void main() {
 
     expect(find.text('Sin calificaciones disponibles'), findsOneWidget);
   });
+
+  for (final (state, score, expected) in [
+    ('final', 0, '0 / 10'),
+    ('aproximado', 8.5, 'Provisional'),
+    ('en_revision', 7, 'En revisión'),
+    ('sin_publicar', 7, 'Sin publicar'),
+    ('sin_vinculo', 7, 'No hay un resultado vinculado a este examen.'),
+  ]) {
+    testWidgets('Ver resultado usa el ID del examen: $state', (tester) async {
+      final dashboard = StudentDashboardModel.fromJson({
+        'data': {
+          'alumno': {'id': 1, 'grupo_id': 1},
+          'examenes': [
+            for (final id in [21, 22])
+              {
+                'id': id,
+                'nombre': 'Parcial',
+                'materia': 'Álgebra',
+                'estado': 'completado',
+                'total_preguntas': 1,
+                'duracion_segundos': 60,
+              },
+          ],
+          'entregas':
+              [
+                    // El ID del intento vecino coincide a propósito con el del examen.
+                    {
+                      'id': 21,
+                      'examen_id': 22,
+                      'estado': 'final',
+                      'calificacion': 10,
+                    },
+                    {
+                      'id': 81,
+                      if (state != 'sin_vinculo') 'examen_id': 21,
+                      'estado': state == 'sin_vinculo' ? 'final' : state,
+                      'calificacion': score,
+                    },
+                  ]
+                  .map(
+                    (row) => {
+                      ...row,
+                      'nombre': 'Parcial',
+                      'materia': 'Álgebra',
+                      'escala': '0-10',
+                    },
+                  )
+                  .toList(),
+        },
+      });
+      await buildShell(tester, dashboard: dashboard);
+      await tester.tap(navigationDestination('Exámenes'));
+      await tester.pumpAndSettle();
+      final button = find.text('Ver resultado').first;
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Resultado del examen'), findsOneWidget);
+      expect(find.text(expected), findsOneWidget);
+      expect(find.text('10 / 10'), findsNothing);
+      expect(find.text('7 / 10'), findsNothing);
+      expect(find.byKey(const Key('start-exam-button')), findsNothing);
+      if (state == 'aproximado') expect(find.text('8.5 / 10'), findsOneWidget);
+      if (state == 'sin_vinculo') {
+        await tester.tap(find.text('Consultar mis calificaciones'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<NavigationBar>(find.byType(NavigationBar))
+              .selectedIndex,
+          2,
+        );
+      } else {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<NavigationBar>(find.byType(NavigationBar))
+              .selectedIndex,
+          1,
+        );
+      }
+    });
+  }
 
   testWidgets('permite navegar a Mis grupos', (tester) async {
     await buildShell(tester);

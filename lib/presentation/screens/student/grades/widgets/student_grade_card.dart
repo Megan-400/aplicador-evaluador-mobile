@@ -9,14 +9,10 @@ import '../../../../../domain/entities/student_grade_summary.dart';
 
 /// Tarjeta con el resumen de una calificación publicada.
 class StudentGradeCard extends StatelessWidget {
-  const StudentGradeCard({
-    required this.grade,
-    required this.onPressed,
-    super.key,
-  });
+  const StudentGradeCard({required this.grade, this.onPressed, super.key});
 
   final StudentGradeSummary grade;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -73,12 +69,14 @@ class StudentGradeCard extends StatelessWidget {
                         maximumScore: grade.maximumScore,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Icon(
-                      Icons.arrow_forward,
-                      size: AppDimensions.iconSmall,
-                      color: theme.colorScheme.primary,
-                    ),
+                    if (onPressed != null) ...[
+                      const SizedBox(width: AppSpacing.md),
+                      Icon(
+                        Icons.arrow_forward,
+                        size: AppDimensions.iconSmall,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ],
                   ],
                 ),
               ],
