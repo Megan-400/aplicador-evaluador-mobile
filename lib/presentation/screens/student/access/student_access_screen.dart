@@ -89,18 +89,16 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
       accessCode: StudentAccessCode.normalize(_accessCodeController.text),
     );
 
+    if (!mounted) return;
     _accessCodeController.clear();
+    setState(() => _isAccessCodeValid = false);
 
-    if (mounted) {
-      setState(() => _isAccessCodeValid = false);
-    }
+    if (success) _returnToPortal();
+  }
 
-    if (!success || !mounted) return;
-
-    // Si la pantalla se abrió como ruta (RoleSelectionScreen), cerrarla
-    // para revelar el shell que el AnimatedBuilder de main.dart ya construyó.
+  void _returnToPortal() {
     final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
+    if (ModalRoute.of(context)?.isCurrent == true && navigator.canPop()) {
       navigator.pop();
     }
   }
@@ -117,8 +115,8 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
 
     widget.enrollmentController.reset();
 
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+    final enrolled = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (enrollmentContext) {
           return StudentEnrollmentScreen(
             groupFolio: groupFolio,
@@ -136,12 +134,13 @@ class _StudentAccessScreenState extends State<StudentAccessScreen> {
 
                   if (!signedIn || !enrollmentContext.mounted) return;
 
-                  Navigator.of(enrollmentContext).pop();
+                  Navigator.of(enrollmentContext).pop(true);
                 },
           );
         },
       ),
     );
+    if (mounted && enrolled == true) _returnToPortal();
   }
 
   @override

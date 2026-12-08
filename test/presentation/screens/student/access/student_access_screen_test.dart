@@ -19,6 +19,7 @@ void main() {
     StudentDashboardRepository? dashboardRepository,
     StudentEnrollmentRepository? enrollmentRepository,
     ThemeMode themeMode = ThemeMode.light,
+    bool openFromHome = false,
   }) async {
     final resolvedDashboardRepository =
         dashboardRepository ?? _SuccessDashboardRepository();
@@ -45,15 +46,18 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
+    final access = StudentAccessScreen(
+      controller: dashboardController,
+      enrollmentController: enrollmentController,
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: themeMode,
-        home: StudentAccessScreen(
-          controller: dashboardController,
-          enrollmentController: enrollmentController,
-        ),
+        home: openFromHome ? const Scaffold(body: Text('Portal')) : access,
+        initialRoute: openFromHome ? '/acceso' : '/',
+        routes: {if (openFromHome) '/acceso': (_) => access},
       ),
     );
 
@@ -194,6 +198,37 @@ void main() {
     expect(find.byType(StudentEnrollmentScreen), findsOneWidget);
     // El folio se normaliza a mayúsculas antes de pasar al enrollment.
     expect(find.text('GRUPO1'), findsWidgets);
+  });
+
+  testWidgets('el alta abre el portal sin volver a pedir el PIN', (
+    tester,
+  ) async {
+    final deps = await buildScreen(tester, openFromHome: true);
+    Future<void> tap(String key) async {
+      final button = find.byKey(Key(key));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('student-access-new-user-button');
+    await tester.enterText(
+      find.byKey(const Key('new-user-folio-field')),
+      'GRUPO1',
+    );
+    await tester.pump();
+    await tap('new-user-continue-button');
+    await tester.enterText(
+      find.byKey(const Key('student-enrollment-name-field')),
+      'Ana López',
+    );
+    await tap('create-student-profile-button');
+    await tap('enrollment-code-acknowledgement');
+    await tap('continue-after-enrollment-button');
+
+    expect(deps.dashboardController.status, StudentDashboardStatus.success);
+    expect(find.byType(StudentAccessScreen), findsNothing);
+    expect(find.text('Portal'), findsOneWidget);
   });
 
   testWidgets('funciona con el tema oscuro', (tester) async {
