@@ -129,15 +129,14 @@ class _StudentExamDetailScreenState extends State<StudentExamDetailScreen> {
               Text(widget.exam.subject, style: theme.textTheme.bodySmall),
               const SizedBox(height: AppSpacing.xs),
               Text(widget.exam.title, style: theme.textTheme.headlineSmall),
-              if (completed) ...[
+              if (completed)
                 const Text('No hay un resultado vinculado a este examen.'),
-                if (widget.onOpenGrades != null)
-                  TextButton(
-                    onPressed: widget.onOpenGrades,
-                    child: const Text('Consultar mis calificaciones'),
-                  ),
-              ],
             ],
+            if (completed && widget.onOpenGrades != null)
+              TextButton(
+                onPressed: widget.onOpenGrades,
+                child: const Text('Consultar mis calificaciones'),
+              ),
             const SizedBox(height: AppSpacing.md),
             _StatusBanner(status: widget.exam.status),
             const SizedBox(height: AppSpacing.lg),

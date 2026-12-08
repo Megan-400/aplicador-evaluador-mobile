@@ -8,9 +8,14 @@ import 'widgets/student_grade_card.dart';
 
 /// Pantalla de consulta y filtrado de calificaciones del alumno.
 class StudentGradesScreen extends StatefulWidget {
-  const StudentGradesScreen({this.grades = const [], super.key});
+  const StudentGradesScreen({
+    this.grades = const [],
+    this.onRefresh,
+    super.key,
+  });
 
   final List<StudentGradeSummary> grades;
+  final VoidCallback? onRefresh;
 
   @override
   State<StudentGradesScreen> createState() {
@@ -81,7 +86,21 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
         key: const PageStorageKey<String>('student-grades'),
         padding: const EdgeInsets.all(AppSpacing.mobileHorizontal),
         children: [
-          Text('Calificaciones', style: theme.textTheme.headlineSmall),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Calificaciones',
+                  style: theme.textTheme.headlineSmall,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Actualizar calificaciones',
+                icon: const Icon(Icons.refresh),
+                onPressed: widget.onRefresh,
+              ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Consulta los resultados publicados '

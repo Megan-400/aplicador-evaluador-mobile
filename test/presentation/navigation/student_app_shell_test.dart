@@ -1,6 +1,9 @@
 import 'package:aplicador_evaluador_mobile/core/theme/app_theme.dart';
 import 'package:aplicador_evaluador_mobile/data/models/student_dashboard_model.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/student_dashboard.dart';
+import 'package:aplicador_evaluador_mobile/domain/repositories/student_dashboard_repository.dart';
+import 'package:aplicador_evaluador_mobile/domain/usecases/load_student_dashboard.dart';
+import 'package:aplicador_evaluador_mobile/presentation/state/student_dashboard_controller.dart';
 import 'package:aplicador_evaluador_mobile/presentation/navigation/student_app_shell.dart';
 import 'package:aplicador_evaluador_mobile/domain/usecases/enrollment/create_student_enrollment.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/enrollment/student_enrollment.dart';
@@ -19,36 +22,44 @@ void main() {
     StudentDashboard dashboard = emptyStudentDashboard,
     VoidCallback? onSignOut,
     Future<bool> Function()? onRefreshDashboard,
+    StudentDashboardController? controller,
   }) async {
     final dependencies = _buildShellDependencies();
 
     addTearDown(dependencies.dispose);
+
+    Widget shell() => StudentAppShell(
+      dashboard: controller?.dashboard ?? dashboard,
+      credentials: testStudentCredentials,
+      createEnrollment: CreateStudentEnrollment(
+        repository: _FakeEnrollmentRepository(),
+      ),
+      startAttemptController: dependencies.startAttemptController,
+      questionsController: dependencies.questionsController,
+      timedQuestionsController:
+          dependencies.timedDependencies.questionsController,
+      saveAnswersController: dependencies.saveAnswersController,
+      timedSaveAnswersController: dependencies.timedSaveAnswersController,
+      finishAttemptController: dependencies.finishAttemptController,
+      timedFinishAttemptController: dependencies.timedFinishAttemptController,
+      onRefreshDashboard:
+          controller?.refresh ?? onRefreshDashboard ?? () async => true,
+      isRefreshingDashboard: controller?.isLoading ?? false,
+      dashboardErrorMessage: () => null,
+      onSignOut: onSignOut ?? () {},
+    );
 
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: themeMode,
-        home: StudentAppShell(
-          dashboard: dashboard,
-          credentials: testStudentCredentials,
-          createEnrollment: CreateStudentEnrollment(
-            repository: _FakeEnrollmentRepository(),
-          ),
-          startAttemptController: dependencies.startAttemptController,
-          questionsController: dependencies.questionsController,
-          timedQuestionsController:
-              dependencies.timedDependencies.questionsController,
-          saveAnswersController: dependencies.saveAnswersController,
-          timedSaveAnswersController: dependencies.timedSaveAnswersController,
-          finishAttemptController: dependencies.finishAttemptController,
-          timedFinishAttemptController:
-              dependencies.timedFinishAttemptController,
-          // 👇 Acepta el callback opcional (default: siempre true).
-          onRefreshDashboard: onRefreshDashboard ?? () async => true,
-          dashboardErrorMessage: () => null,
-          onSignOut: onSignOut ?? () {},
-        ),
+        home: controller == null
+            ? shell()
+            : ListenableBuilder(
+                listenable: controller,
+                builder: (_, _) => shell(),
+              ),
       ),
     );
 
@@ -196,6 +207,66 @@ void main() {
           1,
         );
       }
+    });
+  }
+
+  for (final acceso in ['pestaña', 'detalle', 'actualizar', 'reanudar']) {
+    testWidgets('actualiza la entrega pendiente a 8/10 desde $acceso', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repository = _PublishedGradeRepository();
+      final controller = StudentDashboardController(
+        loadDashboard: LoadStudentDashboard(repository: repository),
+      );
+      addTearDown(controller.dispose);
+      await controller.signIn(accessCode: testStudentCredentials.accessCode);
+      await buildShell(tester, controller: controller);
+
+      if (acceso == 'detalle') {
+        await tester.tap(navigationDestination('Exámenes'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ver resultado'));
+      } else {
+        await tester.tap(navigationDestination('Calificaciones'));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('En revisión'), findsOneWidget);
+      expect(find.text('8 / 10'), findsNothing);
+      final consultas = repository.loads;
+      repository.published = true;
+
+      switch (acceso) {
+        case 'pestaña':
+          await tester.tap(navigationDestination('Inicio'));
+          await tester.pumpAndSettle();
+          await tester.tap(navigationDestination('Calificaciones'));
+        case 'detalle':
+          await tester.tap(find.text('Consultar mis calificaciones'));
+        case 'actualizar':
+          await tester.tap(find.byTooltip('Actualizar calificaciones'));
+        case 'reanudar':
+          for (final state in [
+            AppLifecycleState.inactive,
+            AppLifecycleState.hidden,
+            AppLifecycleState.paused,
+            AppLifecycleState.hidden,
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+      }
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        2,
+      );
+      expect(find.text('8 / 10'), findsOneWidget);
+      expect(find.text('En revisión'), findsNothing);
+      await tester.pump(const Duration(minutes: 2));
+      expect(repository.loads, consultas + 1);
     });
   }
 
@@ -461,6 +532,40 @@ class _ShellTestDependencies {
     timedFinishAttemptController.dispose();
 
     timedDependencies.dispose();
+  }
+}
+
+class _PublishedGradeRepository implements StudentDashboardRepository {
+  bool published = false;
+  int loads = 0;
+
+  @override
+  Future<StudentDashboard> load({required String accessCode}) async {
+    loads++;
+    return StudentDashboardModel.fromJson({
+      'data': {
+        'alumno': {'id': 1, 'grupo_id': 1},
+        'examenes': [
+          {
+            'id': 42,
+            'nombre': 'Capital de Francia',
+            'estado': 'completado',
+            'total_preguntas': 1,
+            'duracion_segundos': 3600,
+          },
+        ],
+        'entregas': [
+          {
+            'id': 96,
+            'examen_id': 42,
+            'nombre': 'Capital de Francia',
+            'estado': published ? 'final' : 'en_revision',
+            'calificacion': published ? 8 : null,
+            'escala': '0-10',
+          },
+        ],
+      },
+    });
   }
 }
 

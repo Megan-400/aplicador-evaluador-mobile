@@ -38,6 +38,7 @@ class StudentAppShell extends StatefulWidget {
     required this.finishAttemptController,
     required this.timedFinishAttemptController,
     required this.onRefreshDashboard,
+    this.isRefreshingDashboard = false,
     required this.dashboardErrorMessage,
     required this.onSignOut,
     super.key,
@@ -69,6 +70,7 @@ class StudentAppShell extends StatefulWidget {
   final FinishExamAttemptController timedFinishAttemptController;
 
   final Future<bool> Function() onRefreshDashboard;
+  final bool isRefreshingDashboard;
 
   final String? Function() dashboardErrorMessage;
 
@@ -109,7 +111,7 @@ class _StudentAppShellState extends State<StudentAppShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(widget.onRefreshDashboard());
+      _refreshForDestination(_selectedIndex);
     }
   }
 
@@ -134,8 +136,8 @@ class _StudentAppShellState extends State<StudentAppShell>
   }
 
   void _selectDestination(int index) {
-    if (index == 1) {
-      unawaited(widget.onRefreshDashboard());
+    if (index == 1 || (index == 2 && index != _selectedIndex)) {
+      _refreshForDestination(index);
     }
 
     if (index == _selectedIndex) {
@@ -145,6 +147,15 @@ class _StudentAppShellState extends State<StudentAppShell>
     setState(() {
       _selectedIndex = index;
     });
+  }
+
+  void _refreshForDestination(int index) {
+    if (widget.isRefreshingDashboard) return;
+    if (index == 2) {
+      unawaited(_refreshDashboardWithFeedback(notifySuccess: false));
+    } else {
+      unawaited(widget.onRefreshDashboard());
+    }
   }
 
   Future<void> _openProfile() async {
@@ -240,7 +251,10 @@ class _StudentAppShellState extends State<StudentAppShell>
         exams: widget.dashboard.exams,
         onOpenExam: _openExamDetail,
       ),
-      StudentGradesScreen(grades: widget.dashboard.grades),
+      StudentGradesScreen(
+        grades: widget.dashboard.grades,
+        onRefresh: widget.isRefreshingDashboard ? null : _refreshDashboardWithFeedback,
+      ),
       StudentGroupsScreen(
         groups: widget.dashboard.groups,
         onSubmitJoin: _handleJoinGroup,
@@ -378,7 +392,7 @@ class _StudentAppShellState extends State<StudentAppShell>
                   action: SnackBarAction(
                     label: 'Actualizar',
                     onPressed: () {
-                      _retryDashboardRefresh();
+                      _refreshDashboardWithFeedback();
                     },
                   ),
                 ),
@@ -398,10 +412,10 @@ class _StudentAppShellState extends State<StudentAppShell>
     widget.timedFinishAttemptController.reset();
   }
 
-  Future<void> _retryDashboardRefresh() async {
+  Future<void> _refreshDashboardWithFeedback({bool notifySuccess = true}) async {
     final refreshed = await widget.onRefreshDashboard();
 
-    if (!mounted) {
+    if (!mounted || (refreshed && !notifySuccess)) {
       return;
     }
 
@@ -418,7 +432,7 @@ class _StudentAppShellState extends State<StudentAppShell>
             : SnackBarAction(
                 label: 'Reintentar',
                 onPressed: () {
-                  _retryDashboardRefresh();
+                  _refreshDashboardWithFeedback();
                 },
               ),
       ),

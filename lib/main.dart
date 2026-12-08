@@ -395,6 +395,7 @@ class _MyAppState extends State<MyApp> {
             timedFinishAttemptController: _timedFinishAttemptController,
 
             onRefreshDashboard: _controller.refresh,
+            isRefreshingDashboard: _controller.isLoading,
             dashboardErrorMessage: () => _controller.errorMessage,
             onSignOut: () {
               _resetSessionControllers();
