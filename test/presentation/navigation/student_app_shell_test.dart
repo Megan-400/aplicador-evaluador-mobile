@@ -270,6 +270,24 @@ void main() {
     });
   }
 
+  testWidgets(
+    'avisa si falla la actualización al entrar a Calificaciones y permite reintentar',
+    (tester) async {
+      var consultas = 0;
+      await buildShell(tester, onRefreshDashboard: () async => ++consultas > 1);
+      await tester.tap(navigationDestination('Calificaciones'));
+      await tester.pumpAndSettle();
+      expect(find.text('No fue posible actualizar el portal.'), findsOneWidget);
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      expect(consultas, 2);
+      expect(
+        find.text('El portal se actualizó correctamente.'),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('permite navegar a Mis grupos', (tester) async {
     await buildShell(tester);
 

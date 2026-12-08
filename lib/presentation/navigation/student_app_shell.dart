@@ -253,7 +253,9 @@ class _StudentAppShellState extends State<StudentAppShell>
       ),
       StudentGradesScreen(
         grades: widget.dashboard.grades,
-        onRefresh: widget.isRefreshingDashboard ? null : _refreshDashboardWithFeedback,
+        onRefresh: widget.isRefreshingDashboard
+            ? null
+            : _refreshDashboardWithFeedback,
       ),
       StudentGroupsScreen(
         groups: widget.dashboard.groups,
@@ -412,7 +414,9 @@ class _StudentAppShellState extends State<StudentAppShell>
     widget.timedFinishAttemptController.reset();
   }
 
-  Future<void> _refreshDashboardWithFeedback({bool notifySuccess = true}) async {
+  Future<void> _refreshDashboardWithFeedback({
+    bool notifySuccess = true,
+  }) async {
     final refreshed = await widget.onRefreshDashboard();
 
     if (!mounted || (refreshed && !notifySuccess)) {
