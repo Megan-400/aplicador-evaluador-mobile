@@ -154,23 +154,39 @@ void main() {
     expect(finalExam, findsOneWidget);
   });
 
-  testWidgets('muestra un estado sin resultados', (tester) async {
-    await buildScreen(tester, gradeList: grades);
+  testWidgets(
+    'sin resultados ofrece una sola acción para limpiar los filtros',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await buildScreen(tester, gradeList: grades);
 
-    await tester.enterText(find.byType(TextField), 'Historia');
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Historia');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('student-grades-subject-filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Matemáticas').hitTestable().last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('student-grades-result-filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aprobado').hitTestable().last);
+      await tester.pumpAndSettle();
 
-    final emptyResult = find.text('Sin resultados');
+      expect(find.text('Sin resultados'), findsOneWidget);
+      final clear = find.semantics.byLabel('Limpiar filtros');
+      expect(clear, findsOne);
+      tester.semantics.tap(clear);
+      await tester.pumpAndSettle();
 
-    await tester.dragUntilVisible(
-      emptyResult,
-      find.byType(Scrollable).first,
-      const Offset(0, -300),
-    );
-
-    expect(emptyResult, findsOneWidget);
-    expect(find.text('Limpiar filtros'), findsWidgets);
-  });
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      expect(find.text('Evaluación parcial'), findsOneWidget);
+      expect(find.text('Evaluación final'), findsOneWidget);
+      expect(clear, findsNothing);
+    },
+  );
 
   testWidgets('funciona con el tema oscuro', (tester) async {
     await buildScreen(tester, gradeList: grades, themeMode: ThemeMode.dark);

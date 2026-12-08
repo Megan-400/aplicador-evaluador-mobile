@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:aplicador_evaluador_mobile/core/theme/app_theme.dart';
 import 'package:aplicador_evaluador_mobile/domain/entities/student_group_summary.dart';
 import 'package:aplicador_evaluador_mobile/presentation/screens/student/groups/student_groups_screen.dart';
@@ -74,6 +76,14 @@ void main() {
 
     expect(firstGroup, findsOneWidget);
     expect(find.text('Matemáticas'), findsOneWidget);
+    expect(find.text('Ver grupo'), findsNothing);
+    expect(
+      tester
+          .getSemantics(firstGroup)
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isFalse,
+    );
 
     final secondGroup = find.text('Grupo B');
 
@@ -106,7 +116,11 @@ void main() {
     expect(matchedGroup, findsOneWidget);
   });
 
-  testWidgets('muestra un estado sin resultados', (tester) async {
+  testWidgets('sin coincidencias ofrece una sola acción para limpiar', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await buildScreen(tester, groupList: groups);
 
     await tester.enterText(find.byType(TextField), 'Historia');
@@ -121,23 +135,36 @@ void main() {
     );
 
     expect(emptyResult, findsOneWidget);
-    expect(find.text('Limpiar filtros'), findsWidgets);
+    final clear = find.semantics.byLabel('Limpiar filtros');
+    expect(clear, findsOne);
+    tester.semantics.tap(clear);
+    await tester.pumpAndSettle();
+    expect(find.text('Grupo A'), findsOneWidget);
+    expect(find.text('Grupo B'), findsOneWidget);
+    expect(clear, findsNothing);
   });
 
   testWidgets('ejecuta la solicitud para unirse a un grupo', (tester) async {
-    var wasCalled = false;
+    var calls = 0;
 
     await buildScreen(
       tester,
       onJoinGroup: () {
-        wasCalled = true;
+        calls++;
       },
     );
 
-    await tester.tap(find.text('Unirse a un grupo'));
+    const label = 'Unirse a un grupo';
+    final join = find.semantics.byPredicate(
+      (node) =>
+          (node.label == label || node.tooltip == label) &&
+          node.getSemanticsData().hasAction(SemanticsAction.tap),
+    );
+    expect(join, findsOne);
+    tester.semantics.tap(join);
     await tester.pump();
 
-    expect(wasCalled, isTrue);
+    expect(calls, 1);
   });
 
   testWidgets('funciona con el tema oscuro', (tester) async {

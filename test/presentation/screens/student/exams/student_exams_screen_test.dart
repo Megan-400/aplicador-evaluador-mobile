@@ -67,13 +67,21 @@ void main() {
   });
 
   testWidgets('muestra un estado sin resultados', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await buildScreen(tester, examList: exams);
 
     await tester.enterText(find.byType(TextField), 'Historia');
     await tester.pumpAndSettle();
 
     expect(find.text('Sin resultados'), findsOneWidget);
-    expect(find.text('Limpiar filtros'), findsWidgets);
+    final clear = find.semantics.byLabel('Limpiar filtros');
+    expect(clear, findsOne);
+    tester.semantics.tap(clear);
+    await tester.pumpAndSettle();
+    expect(find.text('Evaluación parcial'), findsOneWidget);
+    expect(find.text('Evaluación final'), findsOneWidget);
+    expect(clear, findsNothing);
   });
 
   testWidgets('funciona con el tema oscuro', (tester) async {

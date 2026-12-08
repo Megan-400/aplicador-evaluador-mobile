@@ -99,29 +99,11 @@ class _StudentGroupsScreenState extends State<StudentGroupsScreen> {
         key: const PageStorageKey<String>('student-groups'),
         padding: const EdgeInsets.all(AppSpacing.mobileHorizontal),
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Mis grupos', style: theme.textTheme.headlineSmall),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Consulta los grupos vinculados con tu cuenta.',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              IconButton(
-                onPressed: _requestJoinGroup,
-                tooltip: 'Unirse a un grupo',
-                icon: const Icon(Icons.group_add_outlined),
-              ),
-            ],
+          Text('Mis grupos', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Consulta los grupos vinculados con tu cuenta.',
+            style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: AppSpacing.lg),
           _GroupsSummary(groups: widget.groups),
@@ -200,13 +182,13 @@ class _StudentGroupsScreenState extends State<StudentGroupsScreen> {
     final filteredGroups = _filteredGroups;
 
     if (filteredGroups.isEmpty) {
-      return _NoGroupResultsState(onClearFilters: _clearFilters);
+      return const _NoGroupResultsState();
     }
 
     return Column(
       children: [
         for (var index = 0; index < filteredGroups.length; index++) ...[
-          StudentGroupCard(group: filteredGroups[index], onPressed: () {}),
+          StudentGroupCard(group: filteredGroups[index]),
           if (index < filteredGroups.length - 1)
             const SizedBox(height: AppSpacing.md),
         ],
@@ -295,21 +277,15 @@ class _EmptyGroupsState extends StatelessWidget {
 }
 
 class _NoGroupResultsState extends StatelessWidget {
-  const _NoGroupResultsState({required this.onClearFilters});
-
-  final VoidCallback onClearFilters;
+  const _NoGroupResultsState();
 
   @override
   Widget build(BuildContext context) {
-    return _GroupMessageCard(
+    return const _GroupMessageCard(
       icon: Icons.search_off_outlined,
       title: 'Sin resultados',
       description:
           'No existen grupos que coincidan con la búsqueda y los filtros.',
-      action: OutlinedButton(
-        onPressed: onClearFilters,
-        child: const Text('Limpiar filtros'),
-      ),
     );
   }
 }
@@ -319,13 +295,11 @@ class _GroupMessageCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
-    this.action,
   });
 
   final IconData icon;
   final String title;
   final String description;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -350,10 +324,6 @@ class _GroupMessageCard extends StatelessWidget {
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            if (action != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              action!,
-            ],
           ],
         ),
       ),

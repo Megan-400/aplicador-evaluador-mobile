@@ -136,7 +136,7 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
     final filteredGrades = _filteredGrades;
 
     if (filteredGrades.isEmpty) {
-      return _NoGradeResultsState(onClearFilters: _clearFilters);
+      return const _NoGradeResultsState();
     }
 
     return Column(
@@ -357,23 +357,17 @@ class _EmptyGradesState extends StatelessWidget {
 }
 
 class _NoGradeResultsState extends StatelessWidget {
-  const _NoGradeResultsState({required this.onClearFilters});
-
-  final VoidCallback onClearFilters;
+  const _NoGradeResultsState();
 
   @override
   Widget build(BuildContext context) {
-    return _GradeMessageCard(
+    return const _GradeMessageCard(
       icon: Icons.search_off_outlined,
       title: 'Sin resultados',
       description:
           'No existen calificaciones que '
           'coincidan con la búsqueda y '
           'los filtros.',
-      action: OutlinedButton(
-        onPressed: onClearFilters,
-        child: const Text('Limpiar filtros'),
-      ),
     );
   }
 }
@@ -383,13 +377,11 @@ class _GradeMessageCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
-    this.action,
   });
 
   final IconData icon;
   final String title;
   final String description;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -414,10 +406,6 @@ class _GradeMessageCard extends StatelessWidget {
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            if (action != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              action!,
-            ],
           ],
         ),
       ),

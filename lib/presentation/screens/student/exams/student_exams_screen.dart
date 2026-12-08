@@ -132,7 +132,7 @@ class _StudentExamsScreenState extends State<StudentExamsScreen> {
     final filteredExams = _filteredExams;
 
     if (filteredExams.isEmpty) {
-      return _NoExamResultsState(onClearFilters: _clearFilters);
+      return const _NoExamResultsState();
     }
 
     return Column(
@@ -274,21 +274,15 @@ class _EmptyExamsState extends StatelessWidget {
 }
 
 class _NoExamResultsState extends StatelessWidget {
-  const _NoExamResultsState({required this.onClearFilters});
-
-  final VoidCallback onClearFilters;
+  const _NoExamResultsState();
 
   @override
   Widget build(BuildContext context) {
-    return _ExamMessageCard(
+    return const _ExamMessageCard(
       icon: Icons.search_off_outlined,
       title: 'Sin resultados',
       description:
           'No existen exámenes que coincidan con la búsqueda y los filtros.',
-      action: OutlinedButton(
-        onPressed: onClearFilters,
-        child: const Text('Limpiar filtros'),
-      ),
     );
   }
 }
@@ -298,13 +292,11 @@ class _ExamMessageCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
-    this.action,
   });
 
   final IconData icon;
   final String title;
   final String description;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -329,10 +321,6 @@ class _ExamMessageCard extends StatelessWidget {
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            if (action != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              action!,
-            ],
           ],
         ),
       ),
